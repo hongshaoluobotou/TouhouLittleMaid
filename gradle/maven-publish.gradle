@@ -1,0 +1,21 @@
+// 固定平台坐标；CI 追加提交号，避免覆盖已发布的同版本构件。
+publishing {
+    publications.named('mavenJava', MavenPublication) {
+        artifactId = "touhoulittlemaid-${project.name}"
+        def revision = providers.gradleProperty('mavenRevision').orNull
+        if (revision != null) {
+            version = "${project.version}-${revision}"
+        }
+    }
+    repositories {
+        maven {
+            name = 'Zaku'
+            url = uri('https://maven.zaku.ltd/')
+            credentials {
+                username = providers.environmentVariable('MAVEN_USERNAME').orNull
+                password = providers.environmentVariable('MAVEN_PASSWORD').orNull
+            }
+            authentication { basic(BasicAuthentication) }
+        }
+    }
+}

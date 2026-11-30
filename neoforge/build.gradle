@@ -348,9 +348,11 @@ publishing {
         }
     }
     repositories {
-        mavenLocal()  // JitPack 需要发布到本地仓库
+        // 远程发布由共用脚本配置；publishToMavenLocal 仍可按需使用。
     }
 }
+
+apply from: rootProject.file('gradle/maven-publish.gradle')
 
 // Gradle 的 JavaExec 默认不给子进程接 stdin（ProcessStreamsSpec.standardInput 初始为 null，子进程拿到的是空流），
 // Fabric 的 Loom 在 AbstractRunTask 里显式 setStandardInput(System.in)。不接的话 NeoForge 专用服务器的原版控制台
