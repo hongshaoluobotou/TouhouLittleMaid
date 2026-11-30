@@ -1,0 +1,58 @@
+package com.github.tartaricacid.touhoulittlemaid.client.ai;
+
+import com.github.tartaricacid.touhoulittlemaid.ai.manager.entity.ChatClientInfo;
+import com.github.tartaricacid.touhoulittlemaid.client.resource.loader.CustomPackLoader;
+import com.github.tartaricacid.touhoulittlemaid.client.resource.pojo.MaidModelInfo;
+import com.github.tartaricacid.touhoulittlemaid.compat.ysm.YsmCompat;
+import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
+import com.github.tartaricacid.touhoulittlemaid.util.ParseI18n;
+import com.google.common.collect.Lists;
+import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+
+import java.util.List;
+import java.util.Optional;
+
+/**
+ * 客户端侧的 {@link ChatClientInfo} 构造工具。
+ *
+ * <p>需要读取客户端语言与已加载的模型资源，因此位于客户端模块。
+ */
+public final class ChatClientInfos {
+    private ChatClientInfos() {
+    }
+
+    /**
+     * 依据女仆与其当前模型资源构造聊天附带信息
+     */
+    public static ChatClientInfo fromMaid(EntityMaid maid) {
+        String language = getClientLanguage();
+        String name = getMaidName(maid);
+        List<String> description = getMaidDescription(maid);
+        return new ChatClientInfo(language, name, description);
+    }
+
+    private static String getClientLanguage() {
+        return Minecraft.getInstance().getLanguageManager().getSelected();
+    }
+
+    private static String getMaidName(EntityMaid maid) {
+        return maid.getName().getString();
+    }
+
+    private static List<String> getMaidDescription(EntityMaid maid) {
+        List<String> description = Lists.newArrayList();
+        // YSM 模型没有描述文本
+        if (YsmCompat.isInstalled() && maid.isYsmModel()) {
+            return description;
+        }
+        // 然后才是默认描述文本
+        Optional<MaidModelInfo> info = CustomPackLoader.MAID_MODELS.getInfo(maid.getModelId());
+        if (info.isPresent()) {
+            MaidModelInfo maidModelInfo = info.get();
+            List<Component> parse = ParseI18n.parse(maidModelInfo.getDescription());
+            parse.forEach(component -> description.add(component.getString()));
+        }
+        return description;
+    }
+}

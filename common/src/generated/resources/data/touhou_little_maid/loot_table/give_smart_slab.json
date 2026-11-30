@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:advancement_reward",
+  "pools": [
+    {
+      "entries": [
+        {
+          "type": "minecraft:item",
+          "modifier": {
+            "type": "touhou_little_maid:set_init_maid_owner"
+          },
+          "name": "touhou_little_maid:smart_slab_init"
+        }
+      ],
+      "rolls": 1
+    }
+  ],
+  "random_sequence": "touhou_little_maid:give_smart_slab"
+}

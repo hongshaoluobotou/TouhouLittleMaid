@@ -1,0 +1,55 @@
+accessWidener v2 official
+
+# 与 neoforge/src/main/resources/META-INF/accesstransformer.cfg 对应的公共代码访问放宽
+
+## 世界与实体
+accessible field net/minecraft/world/entity/Entity level Lnet/minecraft/world/level/Level;
+accessible field net/minecraft/world/level/levelgen/structure/templatesystem/StructureTemplate palettes Ljava/util/List;
+accessible method net/minecraft/world/entity/LivingEntity breakItem (Lnet/minecraft/world/item/ItemStack;)V
+accessible method net/minecraft/world/level/biome/Biome getTemperature (Lnet/minecraft/core/BlockPos;I)F
+extendable method net/minecraft/world/entity/ai/behavior/GateBehavior tryStart (Lnet/minecraft/server/level/ServerLevel;Lnet/minecraft/world/entity/LivingEntity;J)Z
+accessible field net/minecraft/world/entity/Mob goalSelector Lnet/minecraft/world/entity/ai/goal/GoalSelector;
+accessible field net/minecraft/world/entity/ai/goal/TemptGoal mob Lnet/minecraft/world/entity/Mob;
+accessible field net/minecraft/world/entity/ai/goal/TemptGoal speedModifier D
+accessible field net/minecraft/world/entity/ai/goal/TemptGoal items Ljava/util/function/Predicate;
+accessible field net/minecraft/world/entity/ai/goal/TemptGoal canScare Z
+accessible field net/minecraft/world/entity/ai/Brain lastScheduleUpdate J
+accessible method net/minecraft/world/entity/SpawnPlacements register (Lnet/minecraft/world/entity/EntityType;Lnet/minecraft/world/entity/SpawnPlacementType;Lnet/minecraft/world/level/levelgen/Heightmap$Types;Lnet/minecraft/world/entity/SpawnPlacements$SpawnPredicate;)V
+extendable method net/minecraft/world/entity/Entity getGravity ()D
+extendable method net/minecraft/world/entity/Entity getEyeHeight (Lnet/minecraft/world/entity/Pose;)F
+accessible method net/minecraft/world/entity/LivingEntity getFrictionInfluencedSpeed (F)F
+extendable method net/minecraft/world/entity/LivingEntity handleOnClimbable (Lnet/minecraft/world/phys/Vec3;)Lnet/minecraft/world/phys/Vec3;
+extendable method net/minecraft/world/entity/LivingEntity handleRelativeFrictionAndCalculateMovement (Lnet/minecraft/world/phys/Vec3;F)Lnet/minecraft/world/phys/Vec3;
+extendable method net/minecraft/world/level/pathfinder/PathFinder getBestH (Lnet/minecraft/world/level/pathfinder/Node;Ljava/util/Set;)F
+accessible field net/minecraft/world/level/pathfinder/PathFinder openSet Lnet/minecraft/world/level/pathfinder/BinaryHeap;
+accessible method net/minecraft/world/level/pathfinder/PathFinder findPath (Lnet/minecraft/world/level/pathfinder/Node;Ljava/util/Map;FIF)Lnet/minecraft/world/level/pathfinder/Path;
+accessible method net/minecraft/world/level/pathfinder/Path setDebug (Ljava/util/List;Ljava/util/List;Ljava/util/Set;)V
+accessible class net/minecraft/world/entity/ai/behavior/CrossbowAttack$CrossbowState
+accessible field net/minecraft/world/entity/ai/behavior/CrossbowAttack attackDelay I
+accessible field net/minecraft/world/entity/ai/behavior/CrossbowAttack crossbowState Lnet/minecraft/world/entity/ai/behavior/CrossbowAttack$CrossbowState;
+extendable method net/minecraft/world/entity/ai/behavior/CrossbowAttack crossbowAttack (Lnet/minecraft/world/entity/Mob;Lnet/minecraft/world/entity/LivingEntity;)V
+
+## 数据与资源
+accessible field net/minecraft/server/packs/resources/ReloadableResourceManager listeners Ljava/util/List;
+accessible field net/minecraft/world/level/storage/SavedDataStorage dataFolder Ljava/nio/file/Path;
+accessible field net/minecraft/world/inventory/AbstractContainerMenu remoteSlots Lnet/minecraft/core/NonNullList;
+
+## 客户端
+accessible field net/minecraft/client/Minecraft fps I
+accessible field net/minecraft/client/renderer/texture/TextureManager byPath Ljava/util/Map;
+accessible field net/minecraft/client/renderer/LevelRenderer renderBuffers Lnet/minecraft/client/renderer/RenderBuffers;
+accessible field net/minecraft/client/GameNarrator narrator Lcom/mojang/text2speech/Narrator;
+extendable class net/minecraft/client/model/geom/ModelPart
+accessible field net/minecraft/client/model/geom/ModelPart children Ljava/util/Map;
+accessible field net/minecraft/client/model/geom/ModelPart cubes Ljava/util/List;
+accessible field net/minecraft/client/model/geom/ModelPart initialPose Lnet/minecraft/client/model/geom/PartPose;
+extendable method net/minecraft/client/model/geom/ModelPart compile (Lcom/mojang/blaze3d/vertex/PoseStack$Pose;Lcom/mojang/blaze3d/vertex/VertexConsumer;III)V
+accessible class net/minecraft/client/renderer/gizmos/DrawableGizmoPrimitives$Group
+accessible class net/minecraft/client/renderer/gizmos/DrawableGizmoPrimitives$Text
+
+## 26.3 原版中被改为 private、但公共代码需要的成员
+accessible method net/minecraft/world/entity/ExperienceOrb setValue (I)V
+accessible method net/minecraft/client/model/geom/ModelPart <init> (Ljava/util/List;Ljava/util/Map;)V
+accessible field net/minecraft/client/gui/screens/Screen renderables Ljava/util/List;
+accessible method net/minecraft/client/gui/screens/MenuScreens register (Lnet/minecraft/world/inventory/MenuType;Lnet/minecraft/client/gui/screens/MenuScreens$ScreenConstructor;)V
+accessible field net/minecraft/client/renderer/special/SpecialModelRenderers ID_MAPPER Lnet/minecraft/util/ExtraCodecs$LateBoundIdMapper;

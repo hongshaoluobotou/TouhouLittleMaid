@@ -22,15 +22,16 @@ build
 .gradle
 
 # other
+**/src/generated/resources/.cache
 eclipse
 runs
 run
-src/generated/resources/.cache
 src/test
+/fabric/logs/
+/neoforge/logs/
 
 # Files from Forge MDK
 forge*changelog.txt
-/src/generated/resources/.cache/
 .sisyphus
 /.ref/
 

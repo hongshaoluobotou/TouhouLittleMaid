@@ -1,0 +1,48 @@
+package com.github.tartaricacid.touhoulittlemaid.entity.backpack;
+
+import com.github.tartaricacid.touhoulittlemaid.api.backpack.IMaidBackpack;
+import com.github.tartaricacid.touhoulittlemaid.platform.menu.EntityIdMenuProvider;
+import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
+import com.github.tartaricacid.touhoulittlemaid.init.InitItems;
+import com.github.tartaricacid.touhoulittlemaid.inventory.container.AbstractMaidContainer;
+import com.github.tartaricacid.touhoulittlemaid.inventory.container.backpack.BigBackpackContainer;
+import com.github.tartaricacid.touhoulittlemaid.item.BackpackLevel;
+import com.github.tartaricacid.touhoulittlemaid.util.IdentifierUtil;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.MenuProvider;
+import net.minecraft.world.entity.player.Inventory;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.Container;
+
+public class BigBackpack extends IMaidBackpack {
+    public static final Identifier ID = IdentifierUtil.modLoc("big_backpack");
+
+    @Override
+    public void onTakeOff(ItemStack stack, Player player, EntityMaid maid) {
+        dropRelativeItems(stack, maid);
+    }
+
+    @Override
+    public int getAvailableMaxContainerIndex() {
+        return BackpackLevel.BIG_CAPACITY;
+    }
+
+
+    @Override
+    public Identifier getId() {
+        return ID;
+    }
+
+    @Override
+    public Item getItem() {
+        return InitItems.MAID_BACKPACK_BIG.get();
+    }
+
+    @Override
+    public MenuProvider getGuiProvider(int entityId) {
+        return new EntityIdMenuProvider(Component.literal("Maid Big Container"), entityId, BigBackpackContainer::new);
+    }
+}

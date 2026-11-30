@@ -1,0 +1,296 @@
+// Fabric 平台模块
+plugins {
+    id 'net.fabricmc.fabric-loom' version '1.19.3'
+    id 'maven-publish'
+    // Shadow 插件：用于把第三方库 shade + relocate 进发布 jar，与 NeoForge 端保持一致。
+    id 'com.gradleup.shadow' version '9.4.1'
+}
+
+base {
+    archivesName = 'touhoulittlemaid'
+}
+
+version = "${mod_version}-fabric+mc${minecraft_version}"
+
+loom {
+    // 与 NeoForge 的 accesstransformer.cfg 对应的访问放宽配置
+    accessWidenerPath = file('src/main/resources/touhou_little_maid.accesswidener')
+
+    // 与 NeoForge 一样，把运行目录统一放到根目录的 run 下
+    runConfigs.configureEach {
+        runDir = rootProject.file("run/fabric/${it.name}").absolutePath
+    }
+}
+
+configurations {
+    // 需要打进发布 jar 并 relocate 的第三方库（与 NeoForge 的 mcLib 对应）。
+    // implementation 继承 mcLib，保证编译期可见性与 dev 运行期 classpath（原名包）都有这些库；
+    // 但只有 shadowJar 会真正把它们打进发布 jar 并重定位。dev 环境仍走原名 classpath，
+    // 因此 common 代码（引用 org.yaml.snakeyaml 等原包名）在 dev 与生产行为一致。
+    mcLib
+    implementation {
+        extendsFrom mcLib
+    }
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+
+    // Cloth Config：Fabric 端无原生配置屏，以 jar-in-jar 形式内置，保证「全局设置」菜单一定能打开。
+    // 与 NeoForge 端（implementation，用户自装 cloth，无 cloth 时走原生 ConfigurationScreen）策略不同。
+    // Loom 的 include 配置仅负责 jar-in-jar 内置（运行时可用，Role.NONE，不继承 implementation），
+    // 因此编译期可见性需要额外的 implementation；两者配合才能同时满足编译与打包需求。
+    dependencies.add("implementation", "maven.modrinth:cloth-config:26.3.159+fabric")
+    dependencies.add("include", "maven.modrinth:cloth-config:26.3.159+fabric")
+
+    // Farmer's Delight 软依赖（Fabric 移植版 Refabricated，modid= farmersdelight，26.3 可用）。
+    // 仅编译期需要其 FeastBlock/PieBlock API；运行时经 FabricPlatformHelper#isModLoaded 门控，
+    // 对应模组未装时跳过注册。MC 26.3 为未混淆环境且 FD 26.3 直接面向官方映射构建，
+    // 故无需经 Loom 重映射，直接用 compileOnly 参与编译、不打包进产物。
+    compileOnly "maven.modrinth:farmers-delight-refabricated:26.3-3.6.30"
+
+    // Iris 光影软依赖（Fabric 26.3 官方版，modid=iris）：仅编译期需要 IrisApi，
+    // 运行期经 FabricIrisCompat 里的 isModLoaded("iris") 门控，未装则不触达 Iris 类。
+    compileOnly "maven.modrinth:iris:1.11.7+26.3-fabric"
+
+    // TheOneProbe 软依赖（Fabric 26.3 官方版）：仅编译期需要其 provider API。
+    // 运行期经 fabric.mod.json 的 "theoneprobe" entrypoint 懒加载，未装则不触达 TOP 类。
+    compileOnly "maven.modrinth:the-one-probe:26.3-16.0.2-fabric"
+
+    // Simple Hats 软依赖（Fabric 26.3 官方版）：仅编译期需要 HatItem 类型。
+    compileOnly "maven.modrinth:simple-hats:26.3-Fabric-0.4.1"
+
+    // PatPat 软依赖（Fabric 26.3 官方版）：仅编译期需要摸头缩放渲染器。
+    compileOnly("maven.modrinth:patpat:1.3.2+26.3+fabric") { transitive = false }
+
+    // Kaleidoscope Cookery（第三方 Fabric 26.3 移植）：仅编译期需要作物/方块食物 API。
+    compileOnly("maven.modrinth:kaleidoscope-cookery-refabricated:1.6.0.9-fabric+mc26.3") { transitive = false }
+
+    // REI 软依赖（Fabric 26.3 官方版）：仅编译期需要配方查看器 API。
+    // REI 的 EntryStacks 重载引用 architectury 的 FluidStack，方法解析需要该类在类路径上。
+    compileOnly("maven.modrinth:rei:26.3.824+fabric") { transitive = false }
+    compileOnly("maven.modrinth:architectury-api:22.0.5+fabric") { transitive = false }
+    // Fabric 端 cloth-config 把 me.shedaniel.math 打在 jar-in-jar（basic-math）里，编译期需显式引入。
+    compileOnly "me.shedaniel.cloth:basic-math:0.6.1"
+
+    // EMI 软依赖（26.3 仅第三方移植 link-fgfgui/emi，GitHub Release 提供的 API jar 需本地 vendoring）。
+    compileOnly files(rootProject.file('libs/emi-1.1.24-e7edb3a+26.3+fabric-api.jar'))
+    compileOnly files(rootProject.file('libs/patchouli-xplat-26.3-94+port.2.jar'))
+
+    annotationProcessor project(':maid-manager-codegen')
+    annotationProcessor 'com.squareup:javapoet:1.13.0'
+
+    // 与 NeoForge 端一致的基础库
+    compileOnly 'com.google.code.findbugs:jsr305:3.0.2'
+    // YAML 库（AI 角色设定）
+    mcLib 'org.yaml:snakeyaml:2.4'
+
+    // 自定义 JS 动画脚本引擎（Nashorn，JDK 15+ 不再内置）。
+    // Nashorn 会传递依赖 org.ow2.asm:7.3.1；但运行时加载器已提供更新版本的 ASM
+    // （Fabric Loader / ModLauncher 自身也在用），把旧 ASM 打进 jar 会在生产环境触发
+    // loader constraint violation（org.objectweb.asm.tree.ClassNode 被 app 与 knot 各加载一份），
+    // 导致 MixinExtras / carpet 等模组的 preLaunch 直接崩溃。这里排除其传递 ASM，
+    // 与项目自身 FabricModResources 一样统一使用加载器自带的 ASM。
+    mcLib('org.openjdk.nashorn:nashorn-core:15.7') {
+        exclude group: 'org.ow2.asm'
+    }
+    compileOnly 'org.ow2.asm:asm:9.10.1'
+    // 音频解码（TTS 语音）与 OGG/Opus 解析，与 NeoForge 端保持一致
+    mcLib 'org.gagravarr:vorbis-java-core:0.8'
+    mcLib 'io.github.jaredmdobson:concentus:1.0.2'
+    // MP3 音频解码（传递依赖 javazoom/tritonus，由 mcLib 一并解析）
+    mcLib 'com.googlecode.soundlibs:mp3spi:1.9.5.4'
+
+    // IPN 注解（仅编译期）
+    compileOnly 'maven.modrinth:inventory-profiles-next:neoforge-26.3-2.3.8'
+
+    // Jade（Waila）软依赖：仅编译期可见，绝不用 modImplementation/implementation。
+    // 原因：用户已手动把 Jade jar 放进 dev 运行目录 run/fabric/client/mods/，Loom 会自动加载该
+    // mods 文件夹；若再 modImplementation 会让 Jade 被二次加载导致崩溃。运行期缺失 Jade 时，本模组的
+    // JadePlugin 仅经 fabric.mod.json 的 entrypoints."jade" 被 Jade 懒查询，Jade 不装则永不加载，
+    // 因此不打包进产物、无强制依赖。dev 与构建期都只需编译可见的 API。
+    compileOnly "maven.modrinth:jade:26.3.5+fabric"
+
+    testImplementation 'junit:junit:4.13.2'
+}
+
+sourceSets.main {
+    java {
+        // 两端共享的源码
+        srcDir rootProject.file('common/src/main/java')
+        srcDir layout.buildDirectory.dir("generated/sources/annotationProcessor/java/main")
+    }
+    resources {
+        // 两端共享的资源
+        srcDir rootProject.file('common/src/main/resources')
+        srcDir rootProject.file('common/src/generated/resources')
+    }
+}
+
+// 两个加载器共用的数据/迁移回归测试；避开历史 .gitignore 的 src/test 规则。
+sourceSets.test.java.srcDir rootProject.file('common/src/regressionTest/java')
+sourceSets.test.java.srcDir 'src/regressionTest/java'
+
+tasks.withType(JavaCompile).configureEach {
+    options.release = 25
+}
+
+// 把第三方库 shade + relocate 进一个中间 jar。
+// relocate 的目标包名与 NeoForge 端 shadowJar 完全一致，避免与其它 mod 的同名库类冲突，
+// 也保证 common 代码在生产 jar 中对库的引用被改写到 relocate 后的包名。
+shadowJar {
+    // 只打包 mcLib 声明的库（不含 fabric-api / minecraft / cloth 等）
+    configurations = [project.configurations.mcLib]
+
+    // mp3spi 会顺带把 junit 拉进来，排除掉
+    dependencies {
+        exclude(dependency('junit:junit'))
+    }
+
+    // 包重定向（与 NeoForge 端完全一致）
+    relocate 'io.github.jaredmdobson.concentus', 'com.github.tartaricacid.touhoulittlemaid.libs.concentus'
+    relocate 'org.gagravarr', 'com.github.tartaricacid.touhoulittlemaid.libs.gagravarr'
+    relocate 'javazoom.jl', 'com.github.tartaricacid.touhoulittlemaid.libs.javazoom.jl'
+    relocate 'javazoom.spi', 'com.github.tartaricacid.touhoulittlemaid.libs.javazoom.spi'
+    relocate 'org.tritonus', 'com.github.tartaricacid.touhoulittlemaid.libs.org.tritonus'
+    relocate 'org.yaml.snakeyaml', 'com.github.tartaricacid.touhoulittlemaid.libs.snakeyaml'
+    relocate 'org.openjdk.nashorn', 'com.github.tartaricacid.touhoulittlemaid.libs.nashorn'
+
+    // 排除不需要的依赖项和资源
+    exclude 'META-INF/maven/**/*'
+    exclude 'META-INF/versions/**/*'
+    // 这个版权许可都已经手动添加进 licenses 里了
+    exclude 'META-INF/LICENSE'
+    // shadow jar 自带的 MANIFEST.MF 不参与内联，避免与主 jar 的 manifest 冲突
+    // （主 jar 的 manifest 由 Loom 经 ManifestModificationAction 写入）
+    exclude 'META-INF/MANIFEST.MF'
+
+    mergeServiceFiles()
+    // 不使用 minimize()：mp3spi 等通过 META-INF/services 注册 SPI 提供者，
+    // minimize 可能把未被字节码直接引用、仅经 ServiceLoader 加载的提供者类裁剪掉，导致音频解码失效。
+
+    // 中间产物放到 build/shadow，避免与最终发布 jar 混在 build/libs 里造成验证歧义
+    destinationDirectory = layout.buildDirectory.dir('shadow')
+    archiveClassifier = 'shadow'
+}
+
+// 本项目运行于 Loom 非重映射模式（MC 26.3 未混淆，发布 jar 即 jar 任务产物），
+// 因此把 shadowJar 的已 relocate 库内联进 Loom 的 jar 任务输出（cloth 等 include 库仍由
+// Loom 经 nestJars 单独注入，不受影响）。dev 运行（runClient）走原名 classpath，不受此影响。
+// 用 zipTree(archiveFile) 顶层方法（Loom 同款写法），避免配置缓存下 closure 内引用 script 对象。
+def shadowJarTask = tasks.named('shadowJar')
+tasks.named('jar', Jar).configure {
+    it.dependsOn shadowJarTask
+    // 移除 jar 任务默认来自 sourceSet.main.output（rootSpec + mainSpec 子 spec）的「未重定位」
+    // 项目类/资源，改用 shadowJar 的已 relocate 产物：项目类中对第三方库的引用已被改写成
+    // com/github/tartaricacid/touhoulittlemaid/libs/...，库类也落在其中（与 NeoForge 端一致：
+    // shadowJar 同时重定位项目类与第三方库类）。Loom 的 manifest 写入（doLast）与 cloth 注入
+    // （nestJars）作用于 jar 任务本身，不受 sourcePaths 清空的影响。
+    it.rootSpec.sourcePaths.clear()
+    it.mainSpec.sourcePaths.clear()
+    it.duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    it.from(shadowJarTask.map { t -> zipTree(t.archiveFile) }) { copySpec ->
+        copySpec.exclude '.cache/**'
+        copySpec.exclude 'META-INF/MANIFEST.MF'
+    }
+}
+
+// 打包完整性校验：jar 经「shadowJar 源替换」产出，若因构建窗口被打断/输出被并发重写等原因
+// 造成残缺（类被代码引用却不在 jar 里，运行期 NoClassDefFoundError），这里在构建期直接失败。
+// 只校验编译输出的 .class 全部进入 jar（资源/库类不受限）。配置缓存安全：路径列表在配置期快照。
+def mainClassDirPaths = sourceSets.main.output.classesDirs.files.collect { it.absolutePath }
+tasks.named('jar', Jar).configure {
+    it.doLast { task ->
+        def jarFile = task.archiveFile.get().asFile
+        def jarEntries = new HashSet<String>()
+        new java.util.zip.ZipFile(jarFile).withCloseable { zf ->
+            zf.entries().each { jarEntries.add(it.name) }
+        }
+        def missing = new ArrayList<String>()
+        mainClassDirPaths.each { dirPath ->
+            def dir = new File(dirPath)
+            if (!dir.exists()) {
+                return
+            }
+            dir.eachFileRecurse(groovy.io.FileType.FILES) { f ->
+                def rel = dir.toPath().relativize(f.toPath()).toString().replace('\\', '/')
+                if (rel.endsWith('.class') && !jarEntries.contains(rel)) {
+                    missing.add(rel)
+                }
+            }
+        }
+        if (!missing.isEmpty()) {
+            throw new GradleException("发布 jar 缺少 ${missing.size()} 个类（如 ${missing.take(5)}），打包残缺，拒绝产出")
+        }
+        // (b) 每个 META-INF/services/* 声明的实现类必须存在对应的 .class，否则运行期
+        // ServiceLoader / FML 会抛 InvalidModuleDescriptorException。
+        def serviceEntries = jarEntries.findAll { it.startsWith('META-INF/services/') && !it.endsWith('/') }
+        def unresolved = new ArrayList<String>()
+        serviceEntries.each { svc ->
+            def name = svc.substring('META-INF/services/'.length())
+            def content = new String(task.archiveFile.get().asFile.withInputStream { is ->
+                new java.util.zip.ZipFile(jarFile).withCloseable { zf ->
+                    zf.getInputStream(zf.getEntry(svc)).readAllBytes()
+                }
+            }, java.nio.charset.StandardCharsets.UTF_8)
+            content.eachLine { line ->
+                def impl = line.trim()
+                if (!impl.isEmpty() && !impl.startsWith('#')) {
+                    def classEntry = impl.replace('.', '/') + '.class'
+                    if (!jarEntries.contains(classEntry)) {
+                        unresolved.add("${name} -> ${impl}")
+                    }
+                }
+            }
+        }
+        if (!unresolved.isEmpty()) {
+            throw new GradleException("发布 jar 的 META-INF/services 存在无法解析的服务声明（如 ${unresolved.take(5)}），拒绝产出")
+        }
+    }
+}
+
+// 用于 fabric.mod.json 里替换版本号
+tasks.withType(ProcessResources).configureEach {
+    var replaceProperties = [
+            minecraft_version: minecraft_version,
+            mod_id           : mod_id,
+            mod_name         : mod_name,
+            mod_license      : mod_license,
+            mod_version      : project.version,
+            mod_authors      : mod_authors,
+            mod_description  : mod_description
+    ]
+    inputs.properties replaceProperties
+
+    filesMatching(['fabric.mod.json']) {
+        expand replaceProperties
+    }
+}
+
+java {
+    withSourcesJar()
+}
+
+tasks.named('sourcesJar') {
+    // sourcesJar 会打包 annotationProcessor 生成的源码目录，显式依赖 compileJava
+    dependsOn tasks.named('compileJava')
+    // 防止 sources jar 被误放进 mods 文件夹后被当成 mod 扫描：
+    // 源码包只有 .java 没有 .class，但带了 fabric.mod.json / mixin json / META-INF/services，
+    // 会被 FML/Fabric Loader 当成 mod 却找不到实现类而报错。剔除这些非源码的 mod 元数据。
+    exclude 'fabric.mod.json'
+    exclude 'quilt.mod.json'
+    exclude 'META-INF/services/**'
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            from components.java
+        }
+    }
+    repositories {
+        mavenLocal()
+    }
+}

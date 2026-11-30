@@ -1,0 +1,60 @@
+package com.github.tartaricacid.touhoulittlemaid.event;
+
+import com.github.tartaricacid.touhoulittlemaid.platform.Platform;
+
+import com.github.tartaricacid.touhoulittlemaid.config.subconfig.MiscConfig;
+import com.github.tartaricacid.touhoulittlemaid.data.MaidNumAttachment;
+import com.github.tartaricacid.touhoulittlemaid.data.PowerAttachment;
+import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.neoforged.bus.api.SubscribeEvent;
+import net.neoforged.fml.common.EventBusSubscriber;
+import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+
+import static com.github.tartaricacid.touhoulittlemaid.init.InitDataAttachment.MAID_NUM;
+import static com.github.tartaricacid.touhoulittlemaid.init.InitDataAttachment.CHAT_TOKENS;
+import static com.github.tartaricacid.touhoulittlemaid.init.InitDataAttachment.POWER_NUM;
+
+@EventBusSubscriber
+public class EntityDeathEvent {
+    @SubscribeEvent
+    public static void onEntityDeath(LivingDeathEvent event) {
+        DamageSource source = event.getSource();
+        if (source == null) {
+            return;
+        }
+        Entity causingEntity = source.getEntity();
+        if (causingEntity instanceof EntityMaid maid) {
+            maid.getKillRecordManager().onTargetDeath(maid, event.getEntity());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onPlayerCloned(PlayerEvent.Clone event) {
+        Player newEntity = event.getEntity();
+        Player oldEntity = event.getOriginal();
+        boolean wasDeath = event.isWasDeath();
+        Level level = newEntity.level;
+        if (!(level instanceof ServerLevel serverLevel)) {
+            return;
+        }
+
+        boolean isKeep = serverLevel.getGameRules().get(GameRules.KEEP_INVENTORY);
+
+        PowerAttachment power = Platform.get().getAttachmentHelper().getData(oldEntity, POWER_NUM);
+        MaidNumAttachment maidNum = Platform.get().getAttachmentHelper().getData(oldEntity, MAID_NUM);
+        if (wasDeath && !isKeep) {
+            power.min(MiscConfig.PLAYER_DEATH_LOSS_POWER_POINT.get().floatValue());
+        }
+        Platform.get().getAttachmentHelper().setData(newEntity, POWER_NUM, power);
+        Platform.get().getAttachmentHelper().setData(newEntity, MAID_NUM, maidNum);
+        Platform.get().getAttachmentHelper().setData(newEntity, CHAT_TOKENS,
+                Platform.get().getAttachmentHelper().getData(oldEntity, CHAT_TOKENS));
+    }
+}
