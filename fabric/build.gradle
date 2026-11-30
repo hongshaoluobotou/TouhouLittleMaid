@@ -290,7 +290,6 @@ publishing {
             from components.java
         }
     }
-    repositories {
-        mavenLocal()
-    }
 }
+
+apply from: rootProject.file('gradle/maven-publish.gradle')

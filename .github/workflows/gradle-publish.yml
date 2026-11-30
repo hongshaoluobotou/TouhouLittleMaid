@@ -58,6 +58,13 @@ jobs:
             neoforge/build/reports/tests/
             neoforge/build/test-results/
 
+      - name: Publish to Zaku Maven
+        env:
+          MAVEN_USERNAME: ${{ secrets.MAVEN_USERNAME }}
+          MAVEN_PASSWORD: ${{ secrets.MAVEN_PASSWORD }}
+        run: |
+          ./gradlew :fabric:publishMavenJavaPublicationToZakuRepository :neoforge:publishMavenJavaPublicationToZakuRepository -PmavenRevision="${GITHUB_SHA}" --no-daemon --console=plain
+
       - name: Rename Build Artifacts
         run: |
           # 多加载器布局：产物分别在 neoforge/build/libs 与 fabric/build/libs。
