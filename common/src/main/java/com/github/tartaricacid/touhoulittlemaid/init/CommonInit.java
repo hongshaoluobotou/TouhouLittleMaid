@@ -47,7 +47,6 @@ public final class CommonInit {
         load(InitCreativeTabs.class);
         load(InitRecipes.class);
         load(InitTrigger.class);
-        InitCommand.bootstrap();
         load(InitLootModifier.class);
         load(InitPoi.class);
         load(InitEntities.class);

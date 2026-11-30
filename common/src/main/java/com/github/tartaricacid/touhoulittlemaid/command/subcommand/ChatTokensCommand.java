@@ -7,6 +7,7 @@ import com.github.tartaricacid.touhoulittlemaid.data.ChatTokensAttachment;
 import com.github.tartaricacid.touhoulittlemaid.init.InitDataAttachment;
 import com.mojang.brigadier.Command;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -32,7 +33,8 @@ public final class ChatTokensCommand {
         LiteralArgumentBuilder<CommandSourceStack> pack = Commands.literal(TOKENS);
         RequiredArgumentBuilder<CommandSourceStack, EntitySelector> targets = Commands.argument(TARGETS_NAME, EntityArgument.players());
         RequiredArgumentBuilder<CommandSourceStack, Integer> count = Commands.argument(COUNT_NAME, IntegerArgumentType.integer(0));
-        RequiredArgumentBuilder<CommandSourceStack, String> handleType = Commands.argument(HANDLE_NAME, HandleTypeArgument.type());
+        RequiredArgumentBuilder<CommandSourceStack, String> handleType = Commands.argument(HANDLE_NAME, StringArgumentType.word())
+                .suggests(HandleTypeArgument::listSuggestions);
 
         pack.then(Commands.literal(GET_NAME).then(targets.executes(ChatTokensCommand::getTokens)));
         pack.then(handleType.then(targets.then(count.executes(ChatTokensCommand::handleTokens))));

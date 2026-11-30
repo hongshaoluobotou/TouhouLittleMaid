@@ -28,6 +28,8 @@
     "LivingEntityDamageMixin"
   ],
   "client": [
+    "client.ViaFabricPlusConnectionMixin",
+    "client.ViaFabricPlusDisconnectedScreenMixin",
     "client.PatchouliPageEntityMixin",
     "client.ClientPacketListenerMixin",
     "client.EntityRenderStateMixin",

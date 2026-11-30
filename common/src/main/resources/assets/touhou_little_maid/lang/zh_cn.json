@@ -1,4 +1,6 @@
 {
+  "gui.touhou_little_maid.viafabricplus.notice": "ViaFabricPlus 兼容提示\n女仆模组的 ViaFabricPlus 兼容补丁未生效，本次网络解码异常可能与此有关。请向女仆模组开发者提交 issue，并附上完整客户端日志、ViaFabricPlus 版本及跨服步骤，以便适配。可尝试暂时移除 ViaFabricPlus 后重新连接。",
+  "gui.touhou_little_maid.viafabricplus.report": "向女仆开发者提交 issue（GitHub）",
   "ai.touhou_little_maid.chat.llm.empty": "没有可用的大语言模型（LLM）站点，请检查是否配置了相关站点",
   "ai.touhou_little_maid.chat.tts.empty": "没有可用的语言合成（TTS）站点，请检查是否配置了相关站点",
   "ai.touhou_little_maid.chat.stt.empty": "没有可用的语言识别（STT）站点，请检查是否配置了相关站点",
