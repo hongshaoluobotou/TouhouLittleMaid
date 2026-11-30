@@ -1,0 +1,16 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "key": {
+    "D": "#c:gems/diamond",
+    "P": "minecraft:paper",
+    "S": "#c:rods/wooden"
+  },
+  "pattern": [
+    " PD",
+    " SP",
+    "S  "
+  ],
+  "result": {
+    "id": "touhou_little_maid:sanae_gohei"
+  }
+}

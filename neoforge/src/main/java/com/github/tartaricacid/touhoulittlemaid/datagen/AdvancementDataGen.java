@@ -1,0 +1,54 @@
+package com.github.tartaricacid.touhoulittlemaid.datagen;
+
+import com.github.tartaricacid.touhoulittlemaid.advancements.rewards.GiveSmartSlabConfigTrigger;
+import com.github.tartaricacid.touhoulittlemaid.datagen.advancement.BaseAdvancement;
+import com.github.tartaricacid.touhoulittlemaid.datagen.advancement.ChallengeAdvancement;
+import com.github.tartaricacid.touhoulittlemaid.datagen.advancement.FavorabilityAdvancement;
+import com.github.tartaricacid.touhoulittlemaid.datagen.advancement.MaidBaseAdvancement;
+import com.github.tartaricacid.touhoulittlemaid.util.IdentifierUtil;
+import net.minecraft.advancements.Advancement;
+import net.minecraft.advancements.AdvancementRewards;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.data.advancements.AdvancementProvider;
+import net.minecraft.data.advancements.AdvancementSubProvider;
+import net.minecraft.data.worldgen.BootstrapContext;
+
+import java.util.List;
+
+public class AdvancementDataGen extends AdvancementProvider {
+    public AdvancementDataGen() {
+        super(List.of(
+                MainAdvancement::new,
+                GiveSmartSlab::new
+        ));
+    }
+
+    private static final class GiveSmartSlab extends AdvancementSubProvider {
+        private GiveSmartSlab(BootstrapContext<Advancement> output) {
+            super(output);
+        }
+
+        @Override
+        public void generate() {
+            Advancement.Builder.advancement()
+                    .addCriterion("tick", GiveSmartSlabConfigTrigger.create())
+                    .rewards(AdvancementRewards.Builder.loot(output.lookup(Registries.LOOT_TABLE)
+                            .getOrThrow(LootTableGenerator.GIVE_SMART_SLAB)))
+                    .save(output, IdentifierUtil.modLoc("give_smart_slab").toString());
+        }
+    }
+
+    private static final class MainAdvancement extends AdvancementSubProvider {
+        private MainAdvancement(BootstrapContext<Advancement> output) {
+            super(output);
+        }
+
+        @Override
+        public void generate() {
+            BaseAdvancement.generate(output);
+            MaidBaseAdvancement.generate(output);
+            FavorabilityAdvancement.generate(output);
+            ChallengeAdvancement.generate(output);
+        }
+    }
+}

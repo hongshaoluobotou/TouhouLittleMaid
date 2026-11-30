@@ -3,6 +3,7 @@ pluginManagement {
         mavenLocal()
         gradlePluginPortal()
         maven { url = 'https://maven.neoforged.net/releases' }
+        maven { url = 'https://maven.fabricmc.net/' }
     }
 }
 
@@ -11,5 +12,10 @@ plugins {
 }
 
 rootProject.name = 'touhoulittlemaid'
+
+// 多加载器架构：common 目录为两端共享源码，各加载器模块通过 srcDir 引入
+include 'neoforge'
+include 'fabric'
+
 include 'maid-manager-codegen'
 project(':maid-manager-codegen').projectDir = file('modules/maid-manager-codegen')

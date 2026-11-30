@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    "#touhou_little_maid:maid_bed",
+    "#c:dyes/blue"
+  ],
+  "result": {
+    "id": "touhou_little_maid:blue_maid_bed"
+  }
+}

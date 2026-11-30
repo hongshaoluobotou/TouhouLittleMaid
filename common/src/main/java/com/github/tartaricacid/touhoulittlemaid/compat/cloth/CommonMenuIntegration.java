@@ -1,0 +1,679 @@
+package com.github.tartaricacid.touhoulittlemaid.compat.cloth;
+
+import com.github.tartaricacid.touhoulittlemaid.ai.service.stt.STTApiType;
+import com.github.tartaricacid.touhoulittlemaid.ai.sound.record.MicrophoneManager;
+import com.github.tartaricacid.touhoulittlemaid.config.subconfig.AIConfig;
+import com.github.tartaricacid.touhoulittlemaid.platform.config.IConfigValue;
+import com.github.tartaricacid.touhoulittlemaid.config.subconfig.ChairConfig;
+import com.github.tartaricacid.touhoulittlemaid.config.subconfig.MaidConfig;
+import com.github.tartaricacid.touhoulittlemaid.config.subconfig.MiscConfig;
+import com.github.tartaricacid.touhoulittlemaid.config.subconfig.RenderConfig;
+import com.github.tartaricacid.touhoulittlemaid.event.MaidMealRegexCache;
+import com.google.common.collect.Lists;
+
+import me.shedaniel.clothconfig2.api.ConfigBuilder;
+import me.shedaniel.clothconfig2.api.ConfigCategory;
+import me.shedaniel.clothconfig2.api.ConfigEntryBuilder;
+import me.shedaniel.clothconfig2.gui.entries.DropdownBoxEntry;
+import me.shedaniel.clothconfig2.impl.builders.SubCategoryBuilder;
+
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.resources.language.LanguageInfo;
+import net.minecraft.network.chat.Component;
+import org.apache.commons.lang3.StringUtils;
+
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.List;
+import java.util.SortedMap;
+import java.util.function.BiConsumer;
+
+/**
+ * 跨加载器的 Cloth Config 配置菜单定义。
+ *
+ * <p>把女仆模组的全局配置界面（maid / chair / misc / render / global_ai 五个分类）统一沉淀到公共侧，
+ * 各加载器的客户端只需调用 {@link #buildConfigBuilder(BiConsumer)} 取得构建器并打开即可。
+ *
+ * <p>额外条目（例如第三方兼容模组追加的配置）通过 {@code extraCategoryConsumer} 回调注入，
+ * 取代旧版 NeoForge 专属的 {@code AddClothConfigEvent} 投递机制，避免把加载器专有事件类带入公共侧。
+ *
+ * <p>本类仅依赖 Cloth Config API（加载器无关）与公共配置类，不得引用任何 {@code net.neoforged} /
+ * {@code net.fabricmc} 类型。
+ */
+public final class CommonMenuIntegration {
+    private static final String DEFAULT_LANGUAGE = "en_us";
+
+    private CommonMenuIntegration() {
+    }
+
+    /**
+     * 把 {@code IConfigValue<List<? extends String>>} 的值/默认值收敛成 Cloth Config 需要的 {@code List<String>}。
+     */
+    private static List<String> strList(java.util.List<? extends String> list) {
+        return new ArrayList<>(list);
+    }
+
+    /**
+     * 把「女仆食用后返还容器」配置（实际运行时类型为 {@code List<List<String>>}，字段被声明为
+     * {@code List<? extends String>} 以兼容 {@code IConfigBuilder#defineList} 的签名）拍平成
+     * {@code "a,b"} 形式的 {@code List<String>}，供 Cloth Config 的 string-list 条目展示。
+     *
+     * <p>这里按元素为 {@code List<String>}（长度为 2）处理，故参数用通配 {@code List<?>} 以同时接纳
+     * 编译期 {@code List<? extends String>} 与运行时 {@code List<List<String>>}。
+     */
+    @SuppressWarnings({"unchecked", "rawtypes"})
+    private static List<String> eatenReturnContainerList(java.util.List<?> list) {
+        List<String> result = new ArrayList<>();
+        for (Object element : list) {
+            if (element instanceof List<?> inner && inner.size() == 2) {
+                result.add(String.valueOf(inner.get(0)) + "," + String.valueOf(inner.get(1)));
+            }
+        }
+        return result;
+    }
+
+    public static ConfigBuilder buildConfigBuilder(BiConsumer<ConfigBuilder, ConfigEntryBuilder> extraCategoryConsumer) {
+        ConfigBuilder root = ConfigBuilder.create().setTitle(Component.literal("Touhou Little Maid"));
+        root.setGlobalized(true);
+        root.setGlobalizedExpanded(false);
+        ConfigEntryBuilder entryBuilder = root.entryBuilder();
+        maidConfig(root, entryBuilder);
+        chairConfig(root, entryBuilder);
+        miscConfig(root, entryBuilder);
+        renderConfig(root, entryBuilder);
+        GlobalAIIntegration.aiChat(root, entryBuilder);
+        if (extraCategoryConsumer != null) {
+            extraCategoryConsumer.accept(root, entryBuilder);
+        }
+        return root;
+    }
+
+    @SuppressWarnings("all")
+    private static void maidConfig(ConfigBuilder root, ConfigEntryBuilder entryBuilder) {
+        ConfigCategory maid = root.getOrCreateCategory(Component.translatable("entity.touhou_little_maid.maid"));
+
+        maid.addEntry(entryBuilder.startIntSlider(Component.translatable("config.touhou_little_maid.maid.global_maid_sound_frequency"), MaidConfig.GLOBAL_MAID_SOUND_FREQUENCY.get(), 0, 100)
+                .setDefaultValue(100).setTooltip(Component.translatable("config.touhou_little_maid.maid.global_maid_sound_frequency.tooltip"))
+                .setSaveConsumer(i -> {
+                    MaidConfig.GLOBAL_MAID_SOUND_FREQUENCY.set(i);
+                    MaidConfig.GLOBAL_MAID_SOUND_FREQUENCY.save();
+                }).build());
+
+        maid.addEntry(entryBuilder.startBooleanToggle(Component.translatable("config.touhou_little_maid.maid.global_maid_show_chat_bubble"), MaidConfig.GLOBAL_MAID_SHOW_CHAT_BUBBLE.get())
+                .setDefaultValue(true).setTooltip(Component.translatable("config.touhou_little_maid.maid.global_maid_show_chat_bubble.tooltip"))
+                .setSaveConsumer(b -> {
+                    MaidConfig.GLOBAL_MAID_SHOW_CHAT_BUBBLE.set(b);
+                    MaidConfig.GLOBAL_MAID_SHOW_CHAT_BUBBLE.save();
+                }).build());
+
+        maid.addEntry(entryBuilder.startBooleanToggle(Component.translatable("config.touhou_little_maid.maid.enable_maid_curios"),
+                        MaidConfig.ENABLE_MAID_CURIOS.get())
+                .setDefaultValue(MaidConfig.ENABLE_MAID_CURIOS.getDefault())
+                .setTooltip(Component.translatable("config.touhou_little_maid.maid.enable_maid_curios.tooltip"))
+                .setSaveConsumer(s -> {
+                    MaidConfig.ENABLE_MAID_CURIOS.set(s);
+                    MaidConfig.ENABLE_MAID_CURIOS.save();
+                }).build());
+
+        maid.addEntry(entryBuilder.startIntSlider(Component.translatable("config.touhou_little_maid.maid.maid_work_range"), MaidConfig.MAID_WORK_RANGE.get(), 3, 64)
+                .setDefaultValue(12).setTooltip(Component.translatable("config.touhou_little_maid.maid.maid_work_range.tooltip"))
+                .setSaveConsumer(i -> {
+                    MaidConfig.MAID_WORK_RANGE.set(i);
+                    MaidConfig.MAID_WORK_RANGE.save();
+                }).build());
+
+        maid.addEntry(entryBuilder.startIntSlider(Component.translatable("config.touhou_little_maid.maid.maid_idle_range"), MaidConfig.MAID_IDLE_RANGE.get(), 3, 32)
+                .setDefaultValue(6).setTooltip(Component.translatable("config.touhou_little_maid.maid.maid_idle_range.tooltip"))
+                .setSaveConsumer(i -> {
+                    MaidConfig.MAID_IDLE_RANGE.set(i);
+                    MaidConfig.MAID_IDLE_RANGE.save();
+                }).build());
+
+        maid.addEntry(entryBuilder.startIntSlider(Component.translatable("config.touhou_little_maid.maid.maid_sleep_range"), MaidConfig.MAID_SLEEP_RANGE.get(), 3, 32)
+                .setDefaultValue(6).setTooltip(Component.translatable("config.touhou_little_maid.maid.maid_sleep_range.tooltip"))
+                .setSaveConsumer(i -> {
+                    MaidConfig.MAID_SLEEP_RANGE.set(i);
+                    MaidConfig.MAID_SLEEP_RANGE.save();
+                }).build());
+
+        maid.addEntry(entryBuilder.startIntSlider(Component.translatable("config.touhou_little_maid.maid.maid_non_home_range"), MaidConfig.MAID_NON_HOME_RANGE.get(), 3, 32)
+                .setDefaultValue(8).setTooltip(Component.translatable("config.touhou_little_maid.maid.maid_non_home_range.tooltip"))
+                .setSaveConsumer(i -> {
+                    MaidConfig.MAID_NON_HOME_RANGE.set(i);
+                    MaidConfig.MAID_NON_HOME_RANGE.save();
+                }).build());
+
+        maid.addEntry(entryBuilder.startIntSlider(Component.translatable("config.touhou_little_maid.maid.bow_range"), MaidConfig.BOW_RANGE.get(), 8, 192)
+                .setDefaultValue(48).setTooltip(Component.translatable("config.touhou_little_maid.maid.bow_range.tooltip"))
+                .setSaveConsumer(i -> {
+                    MaidConfig.BOW_RANGE.set(i);
+                    MaidConfig.BOW_RANGE.save();
+                }).build());
+
+        maid.addEntry(entryBuilder.startIntSlider(Component.translatable("config.touhou_little_maid.maid.cross_bow_range"), MaidConfig.CROSS_BOW_RANGE.get(), 8, 192)
+                .setDefaultValue(64).setTooltip(Component.translatable("config.touhou_little_maid.maid.cross_bow_range.tooltip"))
+                .setSaveConsumer(i -> {
+                    MaidConfig.CROSS_BOW_RANGE.set(i);
+                    MaidConfig.CROSS_BOW_RANGE.save();
+                }).build());
+
+        maid.addEntry(entryBuilder.startIntSlider(Component.translatable("config.touhou_little_maid.maid.danmaku_range"), MaidConfig.DANMAKU_RANGE.get(), 8, 192)
+                .setDefaultValue(64).setTooltip(Component.translatable("config.touhou_little_maid.maid.danmaku_range.tooltip"))
+                .setSaveConsumer(i -> {
+                    MaidConfig.DANMAKU_RANGE.set(i);
+                    MaidConfig.DANMAKU_RANGE.save();
+                }).build());
+
+        maid.addEntry(entryBuilder.startIntSlider(Component.translatable("config.touhou_little_maid.maid.trident_range"), MaidConfig.TRIDENT_RANGE.get(), 8, 192)
+                .setDefaultValue(48).setTooltip(Component.translatable("config.touhou_little_maid.maid.trident_range.tooltip"))
+                .setSaveConsumer(i -> {
+                    MaidConfig.TRIDENT_RANGE.set(i);
+                    MaidConfig.TRIDENT_RANGE.save();
+                }).build());
+
+        maid.addEntry(entryBuilder.startIntField(Component.translatable("config.touhou_little_maid.maid.feed_animal_max_number"), MaidConfig.FEED_ANIMAL_MAX_NUMBER.get())
+                .setMin(6).setMax(65536).setDefaultValue(50).setTooltip(Component.translatable("config.touhou_little_maid.maid.feed_animal_max_number.tooltip"))
+                .setSaveConsumer(i -> {
+                    MaidConfig.FEED_ANIMAL_MAX_NUMBER.set(i);
+                    MaidConfig.FEED_ANIMAL_MAX_NUMBER.save();
+                }).build());
+
+        maid.addEntry(entryBuilder.startBooleanToggle(Component.translatable("config.touhou_little_maid.maid.maid_change_model"), MaidConfig.MAID_CHANGE_MODEL.get())
+                .setDefaultValue(true).setTooltip(Component.translatable("config.touhou_little_maid.maid.maid_change_model.tooltip"))
+                .setSaveConsumer(b -> {
+                    MaidConfig.MAID_CHANGE_MODEL.set(b);
+                    MaidConfig.MAID_CHANGE_MODEL.save();
+                }).build());
+
+        maid.addEntry(entryBuilder.startBooleanToggle(Component.translatable("config.touhou_little_maid.maid.maid_gomoku_owner_limit"), MaidConfig.MAID_GOMOKU_OWNER_LIMIT.get())
+                .setDefaultValue(true).setTooltip(Component.translatable("config.touhou_little_maid.maid.maid_gomoku_owner_limit.tooltip"))
+                .setSaveConsumer(b -> {
+                    MaidConfig.MAID_GOMOKU_OWNER_LIMIT.set(b);
+                    MaidConfig.MAID_GOMOKU_OWNER_LIMIT.save();
+                }).build());
+
+        maid.addEntry(entryBuilder.startIntField(Component.translatable("config.touhou_little_maid.maid.owner_max_maid_num"), MaidConfig.OWNER_MAX_MAID_NUM.get())
+                .setDefaultValue(Integer.MAX_VALUE).setMin(0).setMax(Integer.MAX_VALUE)
+                .setTooltip(Component.translatable("config.touhou_little_maid.maid.owner_max_maid_num.tooltip"))
+                .setSaveConsumer(i -> {
+                    MaidConfig.OWNER_MAX_MAID_NUM.set(i);
+                    MaidConfig.OWNER_MAX_MAID_NUM.save();
+                }).build());
+
+        maid.addEntry(entryBuilder.startDoubleField(Component.translatable("config.touhou_little_maid.maid.replace_allay_percent"), MaidConfig.REPLACE_ALLAY_PERCENT.get())
+                .setDefaultValue(0.2).setMin(0).setMax(1)
+                .setTooltip(Component.translatable("config.touhou_little_maid.maid.replace_allay_percent.tooltip"))
+                .setSaveConsumer(i -> {
+                    MaidConfig.REPLACE_ALLAY_PERCENT.set(i);
+                    MaidConfig.REPLACE_ALLAY_PERCENT.save();
+                }).build());
+
+        maid.addEntry(entryBuilder.startBooleanToggle(Component.translatable("config.touhou_little_maid.maid.enable_emoji"), MaidConfig.ENABLE_EMOJI.get())
+                .setDefaultValue(true).setTooltip(Component.translatable("config.touhou_little_maid.maid.enable_emoji.tooltip"))
+                .setSaveConsumer(b -> {
+                    MaidConfig.ENABLE_EMOJI.set(b);
+                    MaidConfig.ENABLE_EMOJI.save();
+                }).build());
+
+        maid.addEntry(entryBuilder.startIntField(Component.translatable("config.touhou_little_maid.maid.emoji_check_rate"), MaidConfig.EMOJI_CHECK_RATE.get())
+                .setDefaultValue(MaidConfig.EMOJI_CHECK_RATE.getDefault()).setMin(20).setMax(24000)
+                .setTooltip(Component.translatable("config.touhou_little_maid.maid.emoji_check_rate.tooltip"))
+                .setSaveConsumer(i -> {
+                    MaidConfig.EMOJI_CHECK_RATE.set(i);
+                    MaidConfig.EMOJI_CHECK_RATE.save();
+                }).build());
+
+        maid.addEntry(entryBuilder.startIntField(Component.translatable("config.touhou_little_maid.maid.image_emoji_weight"), MaidConfig.IMAGE_EMOJI_WEIGHT.get())
+                .setDefaultValue(MaidConfig.IMAGE_EMOJI_WEIGHT.getDefault()).setMin(0).setMax(100)
+                .setTooltip(Component.translatable("config.touhou_little_maid.maid.image_emoji_weight.tooltip"))
+                .setSaveConsumer(i -> {
+                    MaidConfig.IMAGE_EMOJI_WEIGHT.set(i);
+                    MaidConfig.IMAGE_EMOJI_WEIGHT.save();
+                }).build());
+
+        maid.addEntry(entryBuilder.startIntField(Component.translatable("config.touhou_little_maid.maid.kaomoji_emoji_weight"), MaidConfig.KAOMOJI_EMOJI_WEIGHT.get())
+                .setDefaultValue(MaidConfig.KAOMOJI_EMOJI_WEIGHT.getDefault()).setMin(0).setMax(100)
+                .setTooltip(Component.translatable("config.touhou_little_maid.maid.kaomoji_emoji_weight.tooltip"))
+                .setSaveConsumer(i -> {
+                    MaidConfig.KAOMOJI_EMOJI_WEIGHT.set(i);
+                    MaidConfig.KAOMOJI_EMOJI_WEIGHT.save();
+                }).build());
+
+        maid.addEntry(entryBuilder.startStrList(Component.translatable("config.touhou_little_maid.maid.maid_backpack_blacklist"), strList(MaidConfig.MAID_BACKPACK_BLACKLIST.get()))
+                .setDefaultValue(strList(MaidConfig.MAID_BACKPACK_BLACKLIST.getDefault()))
+                .setTooltip(Component.translatable("config.touhou_little_maid.maid.maid_backpack_blacklist.tooltip"))
+                .setSaveConsumer(l -> {
+                    MaidConfig.MAID_BACKPACK_BLACKLIST.set(l);
+                    MaidConfig.MAID_BACKPACK_BLACKLIST.save();
+                }).build());
+
+        maid.addEntry(entryBuilder.startStrList(Component.translatable("config.touhou_little_maid.maid.maid_attack_ignore"), strList(MaidConfig.MAID_ATTACK_IGNORE.get()))
+                .setDefaultValue(Lists.newArrayList())
+                .setTooltip(Component.translatable("config.touhou_little_maid.maid.maid_attack_ignore.tooltip"))
+                .setSaveConsumer(l -> {
+                    MaidConfig.MAID_ATTACK_IGNORE.set(l);
+                    MaidConfig.MAID_ATTACK_IGNORE.save();
+                }).build());
+
+        maid.addEntry(entryBuilder.startStrList(Component.translatable("config.touhou_little_maid.maid.maid_ranged_attack_ignore"), strList(MaidConfig.MAID_RANGED_ATTACK_IGNORE.get()))
+                .setDefaultValue(Lists.newArrayList())
+                .setTooltip(Component.translatable("config.touhou_little_maid.maid.maid_ranged_attack_ignore.tooltip"))
+                .setSaveConsumer(l -> {
+                    MaidConfig.MAID_RANGED_ATTACK_IGNORE.set(l);
+                    MaidConfig.MAID_RANGED_ATTACK_IGNORE.save();
+                }).build());
+
+        maid.addEntry(entryBuilder.startStrList(Component.translatable("config.touhou_little_maid.maid.maid_work_meals_block_list"), strList(MaidConfig.MAID_WORK_MEALS_BLOCK_LIST.get()))
+                .setDefaultValue(strList(MaidConfig.MAID_WORK_MEALS_BLOCK_LIST.getDefault()))
+                .setTooltip(Component.translatable("config.touhou_little_maid.maid.maid_work_meals_block_list.tooltip"))
+                .setSaveConsumer(l -> {
+                    MaidConfig.MAID_WORK_MEALS_BLOCK_LIST.set(l);
+                    MaidConfig.MAID_WORK_MEALS_BLOCK_LIST.save();
+                }).build());
+
+        maid.addEntry(entryBuilder.startStrList(Component.translatable("config.touhou_little_maid.maid.maid_home_meals_block_list"), strList(MaidConfig.MAID_HOME_MEALS_BLOCK_LIST.get()))
+                .setDefaultValue(strList(MaidConfig.MAID_HOME_MEALS_BLOCK_LIST.getDefault()))
+                .setTooltip(Component.translatable("config.touhou_little_maid.maid.maid_home_meals_block_list.tooltip"))
+                .setSaveConsumer(l -> {
+                    MaidConfig.MAID_HOME_MEALS_BLOCK_LIST.set(l);
+                    MaidConfig.MAID_HOME_MEALS_BLOCK_LIST.save();
+                }).build());
+
+        maid.addEntry(entryBuilder.startStrList(Component.translatable("config.touhou_little_maid.maid.maid_heal_meals_block_list"), strList(MaidConfig.MAID_HEAL_MEALS_BLOCK_LIST.get()))
+                .setDefaultValue(strList(MaidConfig.MAID_HEAL_MEALS_BLOCK_LIST.getDefault()))
+                .setTooltip(Component.translatable("config.touhou_little_maid.maid.maid_heal_meals_block_list.tooltip"))
+                .setSaveConsumer(l -> {
+                    MaidConfig.MAID_HEAL_MEALS_BLOCK_LIST.set(l);
+                    MaidConfig.MAID_HEAL_MEALS_BLOCK_LIST.save();
+                }).build());
+
+        maid.addEntry(entryBuilder.startStrList(Component.translatable("config.touhou_little_maid.maid.maid_work_meals_block_list_regex"), strList(MaidConfig.MAID_WORK_MEALS_BLOCK_LIST_REGEX.get()))
+                .setDefaultValue(strList(MaidConfig.MAID_WORK_MEALS_BLOCK_LIST_REGEX.getDefault()))
+                .setTooltip(Component.translatable("config.touhou_little_maid.maid.maid_work_meals_block_list_regex.tooltip"))
+                .setSaveConsumer(l -> {
+                    MaidConfig.MAID_WORK_MEALS_BLOCK_LIST_REGEX.set(l);
+                    MaidConfig.MAID_WORK_MEALS_BLOCK_LIST_REGEX.save();
+                    MaidMealRegexCache.handleConfig(MaidConfig.MAID_WORK_MEALS_BLOCK_LIST_REGEX.get(), MaidMealRegexCache.WORK_MEAL_REGEX);
+                }).build());
+
+        maid.addEntry(entryBuilder.startStrList(Component.translatable("config.touhou_little_maid.maid.maid_home_meals_block_list_regex"), strList(MaidConfig.MAID_HOME_MEALS_BLOCK_LIST_REGEX.get()))
+                .setDefaultValue(strList(MaidConfig.MAID_HOME_MEALS_BLOCK_LIST_REGEX.getDefault()))
+                .setTooltip(Component.translatable("config.touhou_little_maid.maid.maid_home_meals_block_list_regex.tooltip"))
+                .setSaveConsumer(l -> {
+                    MaidConfig.MAID_HOME_MEALS_BLOCK_LIST_REGEX.set(l);
+                    MaidConfig.MAID_HOME_MEALS_BLOCK_LIST_REGEX.save();
+                    MaidMealRegexCache.handleConfig(MaidConfig.MAID_HOME_MEALS_BLOCK_LIST_REGEX.get(), MaidMealRegexCache.HOME_MEAL_REGEX);
+                }).build());
+
+        maid.addEntry(entryBuilder.startStrList(Component.translatable("config.touhou_little_maid.maid.maid_heal_meals_block_list_regex"), strList(MaidConfig.MAID_HEAL_MEALS_BLOCK_LIST_REGEX.get()))
+                .setDefaultValue(strList(MaidConfig.MAID_HEAL_MEALS_BLOCK_LIST_REGEX.getDefault()))
+                .setTooltip(Component.translatable("config.touhou_little_maid.maid.maid_heal_meals_block_list_regex.tooltip"))
+                .setSaveConsumer(l -> {
+                    MaidConfig.MAID_HEAL_MEALS_BLOCK_LIST_REGEX.set(l);
+                    MaidConfig.MAID_HEAL_MEALS_BLOCK_LIST_REGEX.save();
+                    MaidMealRegexCache.handleConfig(MaidConfig.MAID_HEAL_MEALS_BLOCK_LIST_REGEX.get(), MaidMealRegexCache.HEAL_MEAL_REGEX);
+                }).build());
+
+        maid.addEntry(entryBuilder.startStrList(Component.translatable("config.touhou_little_maid.maid.maid_eaten_return_container_list"),
+                        eatenReturnContainerList(MaidConfig.MAID_EATEN_RETURN_CONTAINER_LIST.get()))
+                .setDefaultValue(eatenReturnContainerList(MaidConfig.MAID_EATEN_RETURN_CONTAINER_LIST.getDefault()))
+                .setTooltip(Component.translatable("config.touhou_little_maid.maid.maid_eaten_return_container_list.tooltip"))
+                .setSaveConsumer(l -> {
+                    List<List<String>> maidMealContainerList = new ArrayList<>();
+                    for (String s : l) {
+                        String[] split = s.split(",");
+                        if (split.length != 2) continue;
+                        maidMealContainerList.add(Arrays.asList(split[0], split[1]));
+                    }
+                    // 字段编译期类型为 List<? extends String>，运行时实为 List<List<String>>，此处用裸类型窄化转换
+                    @SuppressWarnings({"unchecked", "rawtypes"})
+                    IConfigValue value = (IConfigValue) MaidConfig.MAID_EATEN_RETURN_CONTAINER_LIST;
+                    value.set(maidMealContainerList);
+                    MaidConfig.MAID_EATEN_RETURN_CONTAINER_LIST.save();
+                }).build());
+
+        maid.addEntry(entryBuilder.startIntField(Component.translatable("config.touhou_little_maid.maid.maid_gun_long_distance"), MaidConfig.MAID_GUN_LONG_DISTANCE.get())
+                .setDefaultValue(64).setMin(0).setMax(512)
+                .setTooltip(Component.translatable("config.touhou_little_maid.maid.maid_gun_long_distance.tooltip"))
+                .setSaveConsumer(i -> {
+                    MaidConfig.MAID_GUN_LONG_DISTANCE.set(i);
+                    MaidConfig.MAID_GUN_LONG_DISTANCE.save();
+                }).build());
+
+        maid.addEntry(entryBuilder.startIntField(Component.translatable("config.touhou_little_maid.maid.maid_gun_medium_distance"), MaidConfig.MAID_GUN_MEDIUM_DISTANCE.get())
+                .setDefaultValue(48).setMin(0).setMax(512)
+                .setTooltip(Component.translatable("config.touhou_little_maid.maid.maid_gun_medium_distance.tooltip"))
+                .setSaveConsumer(i -> {
+                    MaidConfig.MAID_GUN_MEDIUM_DISTANCE.set(i);
+                    MaidConfig.MAID_GUN_MEDIUM_DISTANCE.save();
+                }).build());
+
+        maid.addEntry(entryBuilder.startIntField(Component.translatable("config.touhou_little_maid.maid.maid_gun_near_distance"), MaidConfig.MAID_GUN_NEAR_DISTANCE.get())
+                .setDefaultValue(32).setMin(0).setMax(512)
+                .setTooltip(Component.translatable("config.touhou_little_maid.maid.maid_gun_near_distance.tooltip"))
+                .setSaveConsumer(i -> {
+                    MaidConfig.MAID_GUN_NEAR_DISTANCE.set(i);
+                    MaidConfig.MAID_GUN_NEAR_DISTANCE.save();
+                }).build());
+    }
+
+    private static void chairConfig(ConfigBuilder root, ConfigEntryBuilder entryBuilder) {
+        ConfigCategory chair = root.getOrCreateCategory(Component.translatable("entity.touhou_little_maid.chair"));
+        chair.addEntry(entryBuilder.startBooleanToggle(Component.translatable("config.touhou_little_maid.chair.chair_change_model"), ChairConfig.CHAIR_CHANGE_MODEL.get())
+                .setDefaultValue(true).setTooltip(Component.translatable("config.touhou_little_maid.chair.chair_change_model.tooltip"))
+                .setSaveConsumer(b -> {
+                    ChairConfig.CHAIR_CHANGE_MODEL.set(b);
+                    ChairConfig.CHAIR_CHANGE_MODEL.save();
+                }).build());
+
+        chair.addEntry(entryBuilder.startBooleanToggle(Component.translatable("config.touhou_little_maid.chair.chair_can_destroyed_by_anyone"), ChairConfig.CHAIR_CAN_DESTROYED_BY_ANYONE.get())
+                .setDefaultValue(true).setTooltip(Component.translatable("config.touhou_little_maid.chair.chair_can_destroyed_by_anyone.tooltip"))
+                .setSaveConsumer(b -> {
+                    ChairConfig.CHAIR_CAN_DESTROYED_BY_ANYONE.set(b);
+                    ChairConfig.CHAIR_CAN_DESTROYED_BY_ANYONE.save();
+                }).build());
+    }
+
+    @SuppressWarnings("all")
+    private static void miscConfig(ConfigBuilder root, ConfigEntryBuilder entryBuilder) {
+        ConfigCategory misc = root.getOrCreateCategory(Component.translatable("config.touhou_little_maid.misc"));
+        misc.addEntry(entryBuilder.startDoubleField(Component.translatable("config.touhou_little_maid.misc.maid_fairy_power_point"), MiscConfig.MAID_FAIRY_POWER_POINT.get())
+                .setDefaultValue(0.16).setMin(0).setMax(5)
+                .setTooltip(Component.translatable("config.touhou_little_maid.misc.maid_fairy_power_point.tooltip"))
+                .setSaveConsumer(d -> {
+                    MiscConfig.MAID_FAIRY_POWER_POINT.set(d);
+                    MiscConfig.MAID_FAIRY_POWER_POINT.save();
+                }).build());
+
+        misc.addEntry(entryBuilder.startIntField(Component.translatable("config.touhou_little_maid.misc.maid_fairy_spawn_probability"), MiscConfig.MAID_FAIRY_SPAWN_PROBABILITY.get())
+                .setDefaultValue(70).setMin(0).setMax(Integer.MAX_VALUE)
+                .setTooltip(Component.translatable("config.touhou_little_maid.misc.maid_fairy_spawn_probability.tooltip"))
+                .setSaveConsumer(d -> {
+                    MiscConfig.MAID_FAIRY_SPAWN_PROBABILITY.set(d);
+                    MiscConfig.MAID_FAIRY_SPAWN_PROBABILITY.save();
+                }).build());
+
+        misc.addEntry(entryBuilder.startStrList(Component.translatable("config.touhou_little_maid.misc.maid_fairy_blacklist_dimension"), (List<String>) MiscConfig.MAID_FAIRY_BLACKLIST_DIMENSION.get())
+                .setDefaultValue((List<String>) MiscConfig.MAID_FAIRY_BLACKLIST_DIMENSION.getDefault())
+                .setTooltip(Component.translatable("config.touhou_little_maid.misc.maid_fairy_blacklist_dimension.tooltip"))
+                .setSaveConsumer(l -> {
+                    MiscConfig.MAID_FAIRY_BLACKLIST_DIMENSION.set(l);
+                    MiscConfig.MAID_FAIRY_BLACKLIST_DIMENSION.save();
+                }).build());
+
+        misc.addEntry(entryBuilder.startDoubleField(Component.translatable("config.touhou_little_maid.misc.player_death_loss_power_point"), MiscConfig.PLAYER_DEATH_LOSS_POWER_POINT.get())
+                .setDefaultValue(1.0).setMin(0).setMax(5)
+                .setTooltip(Component.translatable("config.touhou_little_maid.misc.player_death_loss_power_point.tooltip"))
+                .setSaveConsumer(d -> {
+                    MiscConfig.PLAYER_DEATH_LOSS_POWER_POINT.set(d);
+                    MiscConfig.PLAYER_DEATH_LOSS_POWER_POINT.save();
+                }).build());
+
+        misc.addEntry(entryBuilder.startBooleanToggle(Component.translatable("config.touhou_little_maid.misc.give_smart_slab"), MiscConfig.GIVE_SMART_SLAB.get())
+                .setDefaultValue(true).setTooltip(Component.translatable("config.touhou_little_maid.misc.give_smart_slab.tooltip"))
+                .setSaveConsumer(b -> {
+                    MiscConfig.GIVE_SMART_SLAB.set(b);
+                    MiscConfig.GIVE_SMART_SLAB.save();
+                }).build());
+
+        misc.addEntry(entryBuilder.startBooleanToggle(Component.translatable("config.touhou_little_maid.misc.give_patchouli_book"), MiscConfig.GIVE_PATCHOULI_BOOK.get())
+                .setDefaultValue(true).setTooltip(Component.translatable("config.touhou_little_maid.misc.give_patchouli_book.tooltip"))
+                .setSaveConsumer(b -> {
+                    MiscConfig.GIVE_PATCHOULI_BOOK.set(b);
+                    MiscConfig.GIVE_PATCHOULI_BOOK.save();
+                }).build());
+
+        misc.addEntry(entryBuilder.startDoubleField(Component.translatable("config.touhou_little_maid.misc.shrine_lamp_effect_cost"), MiscConfig.SHRINE_LAMP_EFFECT_COST.get())
+                .setDefaultValue(0.9).setMin(0).setMax(Double.MAX_VALUE)
+                .setTooltip(Component.translatable("config.touhou_little_maid.misc.shrine_lamp_effect_cost.tooltip"))
+                .setSaveConsumer(d -> {
+                    MiscConfig.SHRINE_LAMP_EFFECT_COST.set(d);
+                    MiscConfig.SHRINE_LAMP_EFFECT_COST.save();
+                }).build());
+
+        misc.addEntry(entryBuilder.startDoubleField(Component.translatable("config.touhou_little_maid.misc.shrine_lamp_max_storage"), MiscConfig.SHRINE_LAMP_MAX_STORAGE.get())
+                .setDefaultValue(100).setMin(0).setMax(Double.MAX_VALUE)
+                .setTooltip(Component.translatable("config.touhou_little_maid.misc.shrine_lamp_max_storage.tooltip"))
+                .setSaveConsumer(d -> {
+                    MiscConfig.SHRINE_LAMP_MAX_STORAGE.set(d);
+                    MiscConfig.SHRINE_LAMP_MAX_STORAGE.save();
+                }).build());
+
+        misc.addEntry(entryBuilder.startIntField(Component.translatable("config.touhou_little_maid.misc.shrine_lamp_max_range"), MiscConfig.SHRINE_LAMP_MAX_RANGE.get())
+                .setDefaultValue(6).setMin(0).setMax(Integer.MAX_VALUE)
+                .setTooltip(Component.translatable("config.touhou_little_maid.misc.shrine_lamp_max_range.tooltip"))
+                .setSaveConsumer(d -> {
+                    MiscConfig.SHRINE_LAMP_MAX_RANGE.set(d);
+                    MiscConfig.SHRINE_LAMP_MAX_RANGE.save();
+                }).build());
+
+        misc.addEntry(entryBuilder.startBooleanToggle(Component.translatable("config.touhou_little_maid.misc.close_optifine_warning"), MiscConfig.CLOSE_OPTIFINE_WARNING.get())
+                .setDefaultValue(false).setTooltip(Component.translatable("config.touhou_little_maid.misc.close_optifine_warning.tooltip"))
+                .setSaveConsumer(b -> {
+                    MiscConfig.CLOSE_OPTIFINE_WARNING.set(b);
+                    MiscConfig.CLOSE_OPTIFINE_WARNING.save();
+                }).build());
+
+        misc.addEntry(entryBuilder.startIntField(Component.translatable("config.touhou_little_maid.misc.scarecrow_range"), MiscConfig.SCARECROW_RANGE.get())
+                .setDefaultValue(16 * 3).setMin(0).setMax(Integer.MAX_VALUE)
+                .setTooltip(Component.translatable("config.touhou_little_maid.misc.scarecrow_range.tooltip"))
+                .setSaveConsumer(d -> {
+                    MiscConfig.SCARECROW_RANGE.set(d);
+                    MiscConfig.SCARECROW_RANGE.save();
+                }).build());
+
+        misc.addEntry(entryBuilder.startBooleanToggle(Component.translatable("config.touhou_little_maid.misc.use_new_maid_fairy_model"), MiscConfig.USE_NEW_MAID_FAIRY_MODEL.get())
+                .setDefaultValue(true).setTooltip(Component.translatable("config.touhou_little_maid.misc.use_new_maid_fairy_model.tooltip"))
+                .setSaveConsumer(b -> {
+                    MiscConfig.USE_NEW_MAID_FAIRY_MODEL.set(b);
+                    MiscConfig.USE_NEW_MAID_FAIRY_MODEL.save();
+                }).build());
+
+        misc.addEntry(entryBuilder.startBooleanToggle(Component.translatable("config.touhou_little_maid.misc.invulnerable_particle_effect"), MiscConfig.INVULNERABLE_PARTICLE_EFFECT.get())
+                .setDefaultValue(true).setTooltip(Component.translatable("config.touhou_little_maid.misc.invulnerable_particle_effect.tooltip"))
+                .setSaveConsumer(s -> {
+                    MiscConfig.INVULNERABLE_PARTICLE_EFFECT.set(s);
+                    MiscConfig.INVULNERABLE_PARTICLE_EFFECT.save();
+                }).build());
+    }
+
+    private static void renderConfig(ConfigBuilder root, ConfigEntryBuilder entryBuilder) {
+        ConfigCategory render = root.getOrCreateCategory(Component.translatable("config.touhou_little_maid.render"));
+
+        render.addEntry(entryBuilder.startBooleanToggle(Component.translatable("config.touhou_little_maid.render.enable_compass_tip"), RenderConfig.ENABLE_COMPASS_TIP.get())
+                .setDefaultValue(true).setSaveConsumer(value -> {
+                    RenderConfig.ENABLE_COMPASS_TIP.set(value);
+                    RenderConfig.ENABLE_COMPASS_TIP.save();
+                }).build());
+
+        render.addEntry(entryBuilder.startBooleanToggle(Component.translatable("config.touhou_little_maid.render.enable_golden_apple_tip"), RenderConfig.ENABLE_GOLDEN_APPLE_TIP.get())
+                .setDefaultValue(true).setSaveConsumer(value -> {
+                    RenderConfig.ENABLE_GOLDEN_APPLE_TIP.set(value);
+                    RenderConfig.ENABLE_GOLDEN_APPLE_TIP.save();
+                }).build());
+
+        render.addEntry(entryBuilder.startBooleanToggle(Component.translatable("config.touhou_little_maid.render.enable_potion_tip"), RenderConfig.ENABLE_POTION_TIP.get())
+                .setDefaultValue(true).setSaveConsumer(value -> {
+                    RenderConfig.ENABLE_POTION_TIP.set(value);
+                    RenderConfig.ENABLE_POTION_TIP.save();
+                }).build());
+
+        render.addEntry(entryBuilder.startBooleanToggle(Component.translatable("config.touhou_little_maid.render.enable_milk_bucket_tip"), RenderConfig.ENABLE_MILK_BUCKET_TIP.get())
+                .setDefaultValue(true).setSaveConsumer(value -> {
+                    RenderConfig.ENABLE_MILK_BUCKET_TIP.set(value);
+                    RenderConfig.ENABLE_MILK_BUCKET_TIP.save();
+                }).build());
+
+        render.addEntry(entryBuilder.startBooleanToggle(Component.translatable("config.touhou_little_maid.render.enable_glass_bottle_tip"), RenderConfig.ENABLE_GLASS_BOTTLE_TIP.get())
+                .setDefaultValue(true).setSaveConsumer(value -> {
+                    RenderConfig.ENABLE_GLASS_BOTTLE_TIP.set(value);
+                    RenderConfig.ENABLE_GLASS_BOTTLE_TIP.save();
+                }).build());
+
+        render.addEntry(entryBuilder.startBooleanToggle(Component.translatable("config.touhou_little_maid.render.enable_name_tag_tip"), RenderConfig.ENABLE_NAME_TAG_TIP.get())
+                .setDefaultValue(true).setSaveConsumer(value -> {
+                    RenderConfig.ENABLE_NAME_TAG_TIP.set(value);
+                    RenderConfig.ENABLE_NAME_TAG_TIP.save();
+                }).build());
+
+        render.addEntry(entryBuilder.startBooleanToggle(Component.translatable("config.touhou_little_maid.render.enable_lead_tip"), RenderConfig.ENABLE_LEAD_TIP.get())
+                .setDefaultValue(true).setSaveConsumer(value -> {
+                    RenderConfig.ENABLE_LEAD_TIP.set(value);
+                    RenderConfig.ENABLE_LEAD_TIP.save();
+                }).build());
+
+        render.addEntry(entryBuilder.startBooleanToggle(Component.translatable("config.touhou_little_maid.render.enable_saddle_tip"), RenderConfig.ENABLE_SADDLE_TIP.get())
+                .setDefaultValue(true).setSaveConsumer(value -> {
+                    RenderConfig.ENABLE_SADDLE_TIP.set(value);
+                    RenderConfig.ENABLE_SADDLE_TIP.save();
+                }).build());
+
+        render.addEntry(entryBuilder.startBooleanToggle(Component.translatable("config.touhou_little_maid.render.enable_shears_tip"), RenderConfig.ENABLE_SHEARS_TIP.get())
+                .setDefaultValue(true).setSaveConsumer(value -> {
+                    RenderConfig.ENABLE_SHEARS_TIP.set(value);
+                    RenderConfig.ENABLE_SHEARS_TIP.save();
+                }).build());
+    }
+
+    /**
+     * global_ai 分类（LLM / TTS / STT），与旧版 {@code GlobalAIIntegration} 对齐。
+     */
+    public static final class GlobalAIIntegration {
+        private GlobalAIIntegration() {
+        }
+
+        public static void aiChat(ConfigBuilder root, ConfigEntryBuilder entryBuilder) {
+            ConfigCategory aiChat = root.getOrCreateCategory(Component.translatable("config.touhou_little_maid.global_ai"));
+            llmConfig(entryBuilder, aiChat);
+            ttsConfig(entryBuilder, aiChat);
+            sttConfig(entryBuilder, aiChat);
+        }
+
+        private static void sttConfig(ConfigEntryBuilder entryBuilder, ConfigCategory aiChat) {
+            SubCategoryBuilder builder = entryBuilder.startSubCategory(Component.translatable("config.touhou_little_maid.global_ai.stt"));
+            builder.setExpanded(true);
+
+            builder.add(entryBuilder.startBooleanToggle(Component.translatable("config.touhou_little_maid.global_ai.stt_enable"), AIConfig.STT_ENABLED.get())
+                    .setDefaultValue(true).setTooltip(Component.translatable("config.touhou_little_maid.global_ai.stt_enable.tooltip"))
+                    .setSaveConsumer(s -> {
+                        AIConfig.STT_ENABLED.set(s);
+                        AIConfig.STT_ENABLED.save();
+                    }).build());
+
+            builder.add(entryBuilder.startEnumSelector(Component.translatable("config.touhou_little_maid.global_ai.stt_type"), STTApiType.class, AIConfig.STT_TYPE.get())
+                    .setDefaultValue(STTApiType.PLAYER2).setTooltip(Component.translatable("config.touhou_little_maid.global_ai.stt_type.tooltip"))
+                    .setSaveConsumer(s -> {
+                        AIConfig.STT_TYPE.set(s);
+                        AIConfig.STT_TYPE.save();
+                    }).build());
+
+            builder.add(entryBuilder.startSelector(Component.translatable("config.touhou_little_maid.global_ai.stt_microphone"),
+                            MicrophoneManager.getAllMicrophoneName(), AIConfig.STT_MICROPHONE.get())
+                    .setDefaultValue(StringUtils.EMPTY).setTooltip(Component.translatable("config.touhou_little_maid.global_ai.stt_microphone.tooltip"))
+                    .setSaveConsumer(s -> {
+                        AIConfig.STT_MICROPHONE.set(s);
+                        AIConfig.STT_MICROPHONE.save();
+                    }).build());
+
+            builder.add(entryBuilder.startIntSlider(Component.translatable("config.touhou_little_maid.global_ai.maid_can_chat_distance"),
+                            AIConfig.MAID_CAN_CHAT_DISTANCE.get(), 1, 256).setDefaultValue(12)
+                    .setTooltip(Component.translatable("config.touhou_little_maid.global_ai.maid_can_chat_distance.tooltip"))
+                    .setSaveConsumer(s -> {
+                        AIConfig.MAID_CAN_CHAT_DISTANCE.set(s);
+                        AIConfig.MAID_CAN_CHAT_DISTANCE.save();
+                    }).build());
+
+            builder.add(entryBuilder.startStrField(Component.translatable("config.touhou_little_maid.global_ai.stt_proxy_address"), AIConfig.STT_PROXY_ADDRESS.get())
+                    .setDefaultValue(StringUtils.EMPTY)
+                    .setTooltip(Component.translatable("config.touhou_little_maid.global_ai.stt_proxy_address.tooltip"))
+                    .setSaveConsumer(s -> {
+                        AIConfig.STT_PROXY_ADDRESS.set(s);
+                        AIConfig.STT_PROXY_ADDRESS.save();
+                    }).build());
+
+            aiChat.addEntry(builder.build());
+        }
+
+        private static void ttsConfig(ConfigEntryBuilder entryBuilder, ConfigCategory aiChat) {
+            SubCategoryBuilder builder = entryBuilder.startSubCategory(Component.translatable("config.touhou_little_maid.global_ai.tts"));
+            builder.setExpanded(true);
+
+            builder.add(entryBuilder.startBooleanToggle(Component.translatable("config.touhou_little_maid.global_ai.tts_enable"), AIConfig.TTS_ENABLED.get())
+                    .setDefaultValue(true).setTooltip(Component.translatable("config.touhou_little_maid.global_ai.tts_enable.tooltip"))
+                    .setSaveConsumer(s -> {
+                        AIConfig.TTS_ENABLED.set(s);
+                        AIConfig.TTS_ENABLED.save();
+                    }).build());
+
+            builder.add(entryBuilder.startStrField(Component.translatable("config.touhou_little_maid.global_ai.tts_proxy_address"), AIConfig.TTS_PROXY_ADDRESS.get())
+                    .setDefaultValue(StringUtils.EMPTY)
+                    .setTooltip(Component.translatable("config.touhou_little_maid.global_ai.tts_proxy_address.tooltip"))
+                    .setSaveConsumer(s -> {
+                        AIConfig.TTS_PROXY_ADDRESS.set(s);
+                        AIConfig.TTS_PROXY_ADDRESS.save();
+                    }).build());
+
+            SortedMap<String, LanguageInfo> languages = Minecraft.getInstance().getLanguageManager().getLanguages();
+            builder.add(entryBuilder.startStringDropdownMenu(Component.translatable("config.touhou_little_maid.global_ai.tts_language"),
+                            AIConfig.TTS_LANGUAGE.get(), Component::literal, cell(languages)).setSelections(languages.keySet())
+                    .setDefaultValue(DEFAULT_LANGUAGE).setTooltip(Component.translatable("config.touhou_little_maid.global_ai.tts_language.tooltip"))
+                    .setSaveConsumer(s -> {
+                        AIConfig.TTS_LANGUAGE.set(s);
+                        AIConfig.TTS_LANGUAGE.save();
+                    }).build());
+
+            aiChat.addEntry(builder.build());
+        }
+
+        private static void llmConfig(ConfigEntryBuilder entryBuilder, ConfigCategory aiChat) {
+            SubCategoryBuilder builder = entryBuilder.startSubCategory(Component.translatable("config.touhou_little_maid.global_ai.llm"));
+            builder.setExpanded(true);
+
+            builder.add(entryBuilder.startBooleanToggle(Component.translatable("config.touhou_little_maid.global_ai.llm_enable"), AIConfig.LLM_ENABLED.get())
+                    .setDefaultValue(true).setTooltip(Component.translatable("config.touhou_little_maid.global_ai.llm_enable.tooltip"))
+                    .setSaveConsumer(s -> {
+                        AIConfig.LLM_ENABLED.set(s);
+                        AIConfig.LLM_ENABLED.save();
+                    }).build());
+
+            builder.add(entryBuilder.startBooleanToggle(Component.translatable("config.touhou_little_maid.global_ai.auto_gen_setting_enabled"), AIConfig.AUTO_GEN_SETTING_ENABLED.get())
+                    .setDefaultValue(true).setTooltip(Component.translatable("config.touhou_little_maid.global_ai.auto_gen_setting_enabled.tooltip"))
+                    .setSaveConsumer(s -> {
+                        AIConfig.AUTO_GEN_SETTING_ENABLED.set(s);
+                        AIConfig.AUTO_GEN_SETTING_ENABLED.save();
+                    }).build());
+
+            builder.add(entryBuilder.startStrField(Component.translatable("config.touhou_little_maid.global_ai.llm_proxy_address"), AIConfig.LLM_PROXY_ADDRESS.get())
+                    .setDefaultValue(StringUtils.EMPTY)
+                    .setTooltip(Component.translatable("config.touhou_little_maid.global_ai.llm_proxy_address.tooltip"))
+                    .setSaveConsumer(s -> {
+                        AIConfig.LLM_PROXY_ADDRESS.set(s);
+                        AIConfig.LLM_PROXY_ADDRESS.save();
+                    }).build());
+
+            builder.add(entryBuilder.startIntField(Component.translatable("config.touhou_little_maid.global_ai.maid_history_compress_token_limit"),
+                            AIConfig.MAID_HISTORY_COMPRESS_TOKEN_LIMIT.get())
+                    .setDefaultValue(48).setMin(8).setMax(1024)
+                    .setTooltip(Component.translatable("config.touhou_little_maid.global_ai.maid_history_compress_token_limit.tooltip"))
+                    .setSaveConsumer(s -> {
+                        AIConfig.MAID_HISTORY_COMPRESS_TOKEN_LIMIT.set(s);
+                        AIConfig.MAID_HISTORY_COMPRESS_TOKEN_LIMIT.save();
+                    }).build());
+
+            builder.add(entryBuilder.startIntField(Component.translatable("config.touhou_little_maid.global_ai.max_tokens_per_player"), AIConfig.MAX_TOKENS_PER_PLAYER.get())
+                    .setDefaultValue(Integer.MAX_VALUE)
+                    .setTooltip(Component.translatable("config.touhou_little_maid.global_ai.max_tokens_per_player.tooltip"))
+                    .setSaveConsumer(s -> {
+                        AIConfig.MAX_TOKENS_PER_PLAYER.set(s);
+                        AIConfig.MAX_TOKENS_PER_PLAYER.save();
+                    }).build());
+
+            aiChat.addEntry(builder.build());
+        }
+
+        private static DropdownBoxEntry.SelectionCellCreator<String> cell(SortedMap<String, LanguageInfo> languages) {
+            LanguageInfo defaultLanguage = languages.get(DEFAULT_LANGUAGE);
+            return new DropdownBoxEntry.DefaultSelectionCellCreator<>(i -> languages.getOrDefault(i, defaultLanguage).toComponent());
+        }
+    }
+}

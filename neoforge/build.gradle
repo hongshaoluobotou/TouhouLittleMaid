@@ -1,0 +1,363 @@
+// NeoForge 平台模块
+plugins {
+    id 'java-library'
+
+    // 用于 eclipse 或者 idea 的插件
+    id 'eclipse'
+    id 'idea'
+
+    // NeoForged 开发插件
+    id 'net.neoforged.moddev' version '2.0.148'
+
+    // Shadow 插件，用于打包依赖到 jar 包里
+    id 'com.gradleup.shadow' version '9.4.1'
+
+    // 发布到 maven 仓库的插件
+    id 'maven-publish'
+}
+
+// 打包成 jar 时的名称
+base {
+    archivesName = 'touhoulittlemaid'
+}
+
+version = "${mod_version}-neoforge+mc${minecraft_version}"
+
+neoForge {
+    // NeoForge 版本信息
+    version = project.neo_version
+
+    // 运行部分
+    // 统一运行目录样式为 run/<loader>/<task>，与 Fabric 端的 run/fabric/${it.name} 对称，
+    // 避免两端运行目录散落在 run/ 根下相互混杂、难以区分哪个 loader 的产物。
+    runs {
+        client {
+            client()
+            gameDirectory = rootProject.file('run/neoforge/client')
+            programArguments = [
+                    "--username", "tartaric_acid"
+            ]
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        server {
+            server()
+            gameDirectory = rootProject.file('run/neoforge/server')
+            programArgument '--nogui'
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        gameTestServer {
+            type = "gameTestServer"
+            gameDirectory = rootProject.file('run/neoforge/gameTestServer')
+            systemProperty 'neoforge.enabledGameTestNamespaces', project.mod_id
+        }
+
+        data {
+            clientData()
+            gameDirectory = rootProject.file('run/neoforge/data')
+            programArguments.addAll '--mod', project.mod_id, '--all',
+                    '--output', rootProject.file('common/src/generated/resources').getAbsolutePath(),
+                    '--existing', rootProject.file('common/src/main/resources').getAbsolutePath()
+        }
+
+        configureEach {
+            // +AllowEnhancedClassRedefinition 为 JetBrains Runtime 所需的参数
+            // JetBrains Runtime 是一个修改过的 JDK，支持热重载
+            // +IgnoreUnrecognizedVMOptions 用于忽略未知指令
+            // 否则没有安装 JetBrains Runtime 的用户运行时会报错
+            jvmArguments = [
+                    '-XX:+IgnoreUnrecognizedVMOptions',
+                    '-XX:+AllowEnhancedClassRedefinition'
+            ]
+            systemProperty 'forge.logging.markers', 'REGISTRIES'
+            // 参考：https://stackoverflow.com/questions/2031163/how-to-use-the-different-log-levels
+            logLevel = org.slf4j.event.Level.DEBUG
+            // 控制台彩色打印
+            // 专用服务器走 Gradle 启动时 stdin 不是交互式终端，NeoForge 的 JLine 控制台会陷入
+            // `TerminalHandler` 的 `while (running) reader.readLine(">")` 空转：每轮立即返回空串，
+            // `>` 提示符被无限重印（控制台刷屏 + 忙等，DEBUG 日志下尤其明显）。
+            // 服务端关掉 JLine：TerminalConsoleAppender#getTerminal() 返回 null → TerminalHandler 返回 false
+            // → 回落到原版 BufferedReader 控制台，命令行输入照常可用；客户端仍保留彩色输出。
+            // 仅影响 dev 运行，不影响发布 jar。
+            systemProperty 'terminal.jline', name == 'server' ? 'false' : 'true'
+        }
+    }
+
+    mods {
+        // 定义 mod <-> 源码的绑定关系，用于告知游戏每个 mod 对应哪些源码
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+sourceSets.main {
+    java {
+        // 两端共享的源码
+        srcDir rootProject.file('common/src/main/java')
+        srcDir layout.buildDirectory.dir("generated/sources/annotationProcessor/java/main")
+    }
+    resources {
+        // 两端共享的资源
+        srcDir rootProject.file('common/src/main/resources')
+        srcDir rootProject.file('common/src/generated/resources')
+    }
+}
+
+configurations {
+    runtimeClasspath.extendsFrom localRuntime
+
+    // 自定义一个 minecraftLibrary，方便引入需要 jarJar 的库
+    mcLib
+    implementation {
+        extendsFrom mcLib
+    }
+    additionalRuntimeClasspath {
+        extendsFrom mcLib
+    }
+}
+
+dependencies {
+    annotationProcessor project(':maid-manager-codegen')
+    annotationProcessor 'com.squareup:javapoet:1.13.0'
+
+    // Opus 音频解码库
+    mcLib "org.gagravarr:vorbis-java-core:0.8"
+    mcLib "io.github.jaredmdobson:concentus:1.0.2"
+
+    // MP3 音频解码库
+    mcLib "com.googlecode.soundlibs:mp3spi:1.9.5.4"
+
+    // YAML 库
+    mcLib "org.yaml:snakeyaml:2.4"
+
+    // 自定义 JS 动画脚本引擎（Nashorn，JDK 15+ 不再内置）。
+    // 排除 Nashorn 传递的 org.ow2.asm:7.3.1：运行时加载器已提供新版 ASM，
+    // 自带旧 ASM 会与 Mixin/ModLauncher 冲突（loader constraint violation）。
+    mcLib('org.openjdk.nashorn:nashorn-core:15.7') {
+        exclude group: 'org.ow2.asm'
+    }
+
+    // 单元测试
+    testImplementation 'junit:junit:4.13.2'
+
+    // JEI
+    implementation "maven.modrinth:jei:31.17.0.108"
+
+    // Cloth Config
+    implementation "maven.modrinth:cloth-config:26.3.159+neoforge"
+
+    // Jade
+    implementation "maven.modrinth:jade:26.3.5+neoforge"
+
+    // Curios
+    implementation "maven.modrinth:curios:17.0.0-beta.3+26.3"
+
+    // IPN
+    // runtimeOnly "maven.modrinth:kotlin-for-forge:6.2.0"
+    // runtimeOnly "maven.modrinth:libipn:neoforge-26.1.2-6.7.2"
+    compileOnly "maven.modrinth:inventory-profiles-next:neoforge-26.3-2.3.8"
+
+    compileOnly "maven.modrinth:sodium:mc26.3-0.9.3-beta.1-neoforge"
+    compileOnly "maven.modrinth:iris:1.11.7+26.3-neoforge"
+
+    compileOnly "maven.modrinth:aquaculture:2.11.2"
+
+    compileOnly "maven.modrinth:sophisticated-core:26.3-1.5.26.2452"
+    compileOnly "maven.modrinth:sophisticated-backpacks:26.3-3.26.18.2236"
+
+    // TheOneProbe 软依赖（26.3 官方版）：仅编译期需要其 provider API。
+    compileOnly "maven.modrinth:the-one-probe:26.3_neo-16.0.2"
+
+    // Simple Hats 软依赖（26.3 官方版）：仅编译期需要 HatItem 类型。
+    compileOnly "maven.modrinth:simple-hats:26.3-Neo-0.4.1"
+
+    // Travelers Backpack 软依赖（26.3 官方版）：仅编译期需要背包物品类型；
+    // 容器访问走 NeoForge 通用 Capabilities.Item.ITEM，不引用模组内部的存储类。
+    compileOnly "maven.modrinth:travelersbackpack:26.3-11.4.6"
+
+    // PatPat 软依赖（26.3 官方版）：仅编译期需要摸头缩放渲染器。
+    compileOnly("maven.modrinth:patpat:1.3.2+26.3+neoforge") { transitive = false }
+
+    // REI 软依赖（26.3 官方版）：仅编译期需要配方查看器 API。
+    // REI 的 EntryStacks 重载引用 architectury 的 FluidStack，方法解析需要该类在类路径上。
+    compileOnly("maven.modrinth:rei:26.3.824+neoforge") { transitive = false }
+    compileOnly("maven.modrinth:architectury-api:22.0.5+neoforge") { transitive = false }
+
+    // EMI 软依赖（26.3 仅第三方移植 link-fgfgui/emi，GitHub Release 提供的 API jar 需本地 vendoring）。
+    // 运行期经 ModList 判定，未装 EMI 时插件类不会被触达；compileOnly 保证不打包进产物。
+    compileOnly files(rootProject.file('libs/emi-1.1.24-e7edb3a+26.3+neoforge-api.jar'))
+    compileOnly files(rootProject.file('libs/patchouli-xplat-26.3-94+port.2.jar'))
+}
+
+shadowJar {
+    configurations = [project.configurations.mcLib]
+
+    // MP3 音频库 居然会把 junit 打包进去……
+    dependencies {
+        exclude(dependency('junit:junit'))
+    }
+
+    // 包重定向
+    relocate 'io.github.jaredmdobson.concentus', 'com.github.tartaricacid.touhoulittlemaid.libs.concentus'
+    relocate 'org.gagravarr', 'com.github.tartaricacid.touhoulittlemaid.libs.gagravarr'
+    relocate 'javazoom.jl', 'com.github.tartaricacid.touhoulittlemaid.libs.javazoom.jl'
+    relocate 'javazoom.spi', 'com.github.tartaricacid.touhoulittlemaid.libs.javazoom.spi'
+    relocate 'org.tritonus', 'com.github.tartaricacid.touhoulittlemaid.libs.org.tritonus'
+    relocate 'org.yaml.snakeyaml', 'com.github.tartaricacid.touhoulittlemaid.libs.snakeyaml'
+    relocate 'org.openjdk.nashorn', 'com.github.tartaricacid.touhoulittlemaid.libs.nashorn'
+
+    // 排除不需要的依赖项和资源
+    exclude 'META-INF/maven/**/*'
+    exclude 'META-INF/versions/**/*'
+    // 这个版权许可都已经手动添加进 licenses 里了
+    exclude 'META-INF/LICENSE'
+
+    mergeServiceFiles()
+    // 发布 jar 即 mod 本体，去掉 classifier 让"真正的 mod jar"一眼可辨，
+    // 避免与 -sources.jar 混淆被误放进 mods 文件夹。
+    archiveClassifier = ''
+}
+
+assemble {
+    dependsOn shadowJar
+}
+
+// 打包完整性校验（治本）：shadowJar 经 mergeServiceFiles minimize 产出，若因构建窗口被打断/
+// 输出被并发重写等原因造成残缺，运行期会 NoClassDefFoundError 或 InvalidModuleDescriptorException。
+// 这里在构建期直接失败：(a) 编译输出的全部 .class 必须在 jar 里；(b) jar 内每个
+// META-INF/services/* 声明的每个实现类必须存在于 jar 中。配置缓存安全：路径列表在配置期快照。
+def neoMainClassDirPaths = sourceSets.main.output.classesDirs.files.collect { it.absolutePath }
+shadowJar {
+    doLast { task ->
+        def jarFile = task.archiveFile.get().asFile
+        def jarEntries = new HashSet<String>()
+        new java.util.zip.ZipFile(jarFile).withCloseable { zf ->
+            zf.entries().each { jarEntries.add(it.name) }
+        }
+        // (a) 编译输出的全部 .class 必须进入 jar
+        def missing = new ArrayList<String>()
+        neoMainClassDirPaths.each { dirPath ->
+            def dir = new File(dirPath)
+            if (!dir.exists()) {
+                return
+            }
+            dir.eachFileRecurse(groovy.io.FileType.FILES) { f ->
+                def rel = dir.toPath().relativize(f.toPath()).toString().replace('\\', '/')
+                if (rel.endsWith('.class') && !jarEntries.contains(rel)) {
+                    missing.add(rel)
+                }
+            }
+        }
+        if (!missing.isEmpty()) {
+            throw new GradleException("发布 jar 缺少 ${missing.size()} 个类（如 ${missing.take(5)}），打包残缺，拒绝产出")
+        }
+        // (b) 每个 META-INF/services/* 声明的实现类必须存在对应的 .class
+        def serviceEntries = jarEntries.findAll { it.startsWith('META-INF/services/') && !it.endsWith('/') }
+        def unresolved = new ArrayList<String>()
+        new java.util.zip.ZipFile(jarFile).withCloseable { zf ->
+            serviceEntries.each { svc ->
+                def name = svc.substring('META-INF/services/'.length())
+                def content = new String(zf.getInputStream(zf.getEntry(svc)).readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)
+                content.eachLine { line ->
+                    def impl = line.trim()
+                    if (!impl.isEmpty() && !impl.startsWith('#')) {
+                        def classEntry = impl.replace('.', '/') + '.class'
+                        if (!jarEntries.contains(classEntry)) {
+                            unresolved.add("${name} -> ${impl}")
+                        }
+                    }
+                }
+            }
+        }
+        if (!unresolved.isEmpty()) {
+            throw new GradleException("发布 jar 的 META-INF/services 存在无法解析的服务声明（如 ${unresolved.take(5)}），拒绝产出")
+        }
+    }
+}
+
+tasks.compileJava {
+    // dsx137: 强制重新编译和生成 refmap.json 文件，避免偶发情况下该文件丢失问题
+    outputs.upToDateWhen { false }
+}
+
+// 用于 neoforge.mods.toml 里替换那一堆 ${xxxx}
+tasks.withType(ProcessResources).configureEach {
+    var replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neo_version            : neo_version,
+            neo_version_range      : neo_version_range,
+            loader_version_range   : loader_version_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : project.version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description
+    ]
+    inputs.properties replaceProperties
+
+    filesMatching(['META-INF/neoforge.mods.toml']) {
+        expand replaceProperties
+    }
+}
+
+// 生成 manifest 内容，用于填充版本信息等内容
+jar {
+    enabled = false // 禁用默认的 jar 任务
+    manifest {
+        attributes([
+                "Implementation-Title"  : project.name,
+                "Implementation-Version": "${version}"
+        ])
+    }
+}
+
+java {
+    // 编译源码文件，方便发布 maven
+    withSourcesJar()
+}
+
+sourceSets.test.java.srcDir rootProject.file('common/src/regressionTest/java')
+// MDG 默认只向 main 接入 Minecraft；普通单元测试同样需要 codec 等游戏类型。
+sourceSets.test.compileClasspath += sourceSets.main.compileClasspath
+sourceSets.test.runtimeClasspath += sourceSets.main.runtimeClasspath
+
+tasks.named('sourcesJar') {
+    // sourcesJar 会打包 annotationProcessor 生成的源码目录，显式依赖 compileJava
+    dependsOn tasks.named('compileJava')
+    // 防止 sources jar 被误放进 mods 文件夹后被 FML 当成 mod 扫描：
+    // 源码包只有 .java 没有 .class，但带了 neoforge.mods.toml 与 META-INF/services，
+    // 会被 JPMS 判定服务声明对应的实现类缺失而抛 InvalidModuleDescriptorException。
+    // 这里剔除非源码的 mod 元数据，使其即使进 mods 文件夹也只是被忽略，不再伪装成 mod。
+    exclude 'META-INF/neoforge.mods.toml'
+    exclude 'META-INF/services/**'
+    exclude 'META-INF/accesstransformer.cfg'
+}
+
+publishing {
+    publications {
+        mavenJava(MavenPublication) {
+            // 使用 shadowJar 作为主要产物
+            artifact(shadowJar.archiveFile) {
+                classifier = null
+                builtBy shadowJar
+            }
+        }
+    }
+    repositories {
+        mavenLocal()  // JitPack 需要发布到本地仓库
+    }
+}
+
+// Gradle 的 JavaExec 默认不给子进程接 stdin（ProcessStreamsSpec.standardInput 初始为 null，子进程拿到的是空流），
+// Fabric 的 Loom 在 AbstractRunTask 里显式 setStandardInput(System.in)。不接的话 NeoForge 专用服务器的原版控制台
+// 线程 readLine() 立即返回 null 后退出，runServer 里敲指令没有任何反应（JLine 打开时则表现为 `>` 刷屏）。
+tasks.withType(JavaExec).configureEach {
+    // 官方 MDG 2.0.148 与 MDK-26.3 模板都没有配置 stdin（README 的 runs 选项里也没有这一项），
+    // 这里等价于 Loom 的 AbstractRunTask#setStandardInput(System.in)，属于我们自补的 dev 运行补丁；
+    // 若将来 MDG 原生支持 stdin，删掉这一行即可。
+    standardInput = System.in
+}

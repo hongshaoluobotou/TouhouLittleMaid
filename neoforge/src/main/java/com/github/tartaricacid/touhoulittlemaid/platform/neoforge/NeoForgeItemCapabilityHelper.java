@@ -1,0 +1,140 @@
+package com.github.tartaricacid.touhoulittlemaid.platform.neoforge;
+
+import com.github.tartaricacid.touhoulittlemaid.platform.item.IItemCapabilityHelper;
+import net.minecraft.core.Direction;
+import net.minecraft.world.Container;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.entity.BlockEntity;
+import net.neoforged.neoforge.capabilities.Capabilities;
+import net.neoforged.neoforge.transfer.ResourceHandler;
+import net.neoforged.neoforge.transfer.item.ItemResource;
+import net.neoforged.neoforge.transfer.item.VanillaContainerWrapper;
+import net.neoforged.neoforge.transfer.transaction.Transaction;
+
+import java.util.Objects;
+
+/**
+ * NeoForge 端的物品容器访问实现，把 Capability / Transfer API 适配为 vanilla {@link Container} 视图。
+ */
+public final class NeoForgeItemCapabilityHelper implements IItemCapabilityHelper {
+    @Override
+    public Container getEntityContainer(Entity entity, Direction side) {
+        return wrap(entity.getCapability(Capabilities.Item.ENTITY, null));
+    }
+
+    @Override
+    public Container getBlockContainer(BlockEntity blockEntity, Direction side) {
+        if (blockEntity.getLevel() == null) {
+            return null;
+        }
+        return wrap(blockEntity.getLevel().getCapability(Capabilities.Item.BLOCK, blockEntity.getBlockPos(), side));
+    }
+
+    @Override
+    public Container getItemContainer(ItemStack stack) {
+        return null;
+    }
+
+    private static Container wrap(ResourceHandler<ItemResource> handler) {
+        return handler == null ? null : new HandlerContainer(handler);
+    }
+
+    /**
+     * 把 {@link ResourceHandler} 适配为只读 + 写入的 vanilla 容器视图
+     */
+    private record HandlerContainer(ResourceHandler<ItemResource> handler) implements Container {
+        @Override
+        public int getContainerSize() {
+            return this.handler.size();
+        }
+
+        @Override
+        public boolean isEmpty() {
+            for (int i = 0; i < this.handler.size(); i++) {
+                if (this.handler.getAmountAsLong(i) > 0) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        @Override
+        public ItemStack getItem(int slot) {
+            if (slot < 0 || slot >= this.handler.size()) {
+                return ItemStack.EMPTY;
+            }
+            int amount = (int) this.handler.getAmountAsLong(slot);
+            if (amount <= 0) {
+                return ItemStack.EMPTY;
+            }
+            return this.handler.getResource(slot).toStack(amount);
+        }
+
+        @Override
+        public ItemStack removeItem(int slot, int amount) {
+            if (slot < 0 || slot >= this.handler.size() || amount <= 0) {
+                return ItemStack.EMPTY;
+            }
+            ItemResource resource = this.handler.getResource(slot);
+            if (resource.isEmpty()) {
+                return ItemStack.EMPTY;
+            }
+            int extracted;
+            try (Transaction transaction = Transaction.openRoot()) {
+                extracted = this.handler.extract(slot, resource, amount, transaction);
+                transaction.commit();
+            }
+            return extracted <= 0 ? ItemStack.EMPTY : resource.toStack(extracted);
+        }
+
+        @Override
+        public ItemStack removeItemNoUpdate(int slot) {
+            if (slot < 0 || slot >= this.handler.size()) {
+                return ItemStack.EMPTY;
+            }
+            return this.removeItem(slot, (int) this.handler.getAmountAsLong(slot));
+        }
+
+        @Override
+        public void setItem(int slot, ItemStack stack) {
+            if (slot < 0 || slot >= this.handler.size()) {
+                return;
+            }
+            this.removeItemNoUpdate(slot);
+            if (stack.isEmpty()) {
+                return;
+            }
+            try (Transaction transaction = Transaction.openRoot()) {
+                this.handler.insert(slot, ItemResource.of(stack), stack.getCount(), transaction);
+                transaction.commit();
+            }
+        }
+
+        @Override
+        public void setChanged() {
+        }
+
+        @Override
+        public boolean stillValid(net.minecraft.world.entity.player.Player player) {
+            return true;
+        }
+
+        @Override
+        public void clearContent() {
+            for (int i = 0; i < this.handler.size(); i++) {
+                this.removeItemNoUpdate(i);
+            }
+        }
+
+        @Override
+        public boolean equals(Object obj) {
+            return obj instanceof HandlerContainer other && Objects.equals(other.handler, this.handler);
+        }
+
+        @Override
+        public int hashCode() {
+            return Objects.hashCode(this.handler);
+        }
+    }
+}
