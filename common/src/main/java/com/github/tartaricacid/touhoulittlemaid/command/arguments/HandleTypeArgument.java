@@ -1,8 +1,6 @@
 package com.github.tartaricacid.touhoulittlemaid.command.arguments;
 
-import com.google.common.collect.Lists;
-import com.mojang.brigadier.StringReader;
-import com.mojang.brigadier.arguments.ArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
@@ -15,37 +13,26 @@ import net.minecraft.network.chat.Component;
 import java.util.List;
 import java.util.concurrent.CompletableFuture;
 
-public class HandleTypeArgument implements ArgumentType<String> {
+/**
+ * 标准字符串参数的操作类型补全与服务端校验，不注册自定义网络参数类型。
+ */
+public final class HandleTypeArgument {
     public static final DynamicCommandExceptionType ERROR_INVALID_VALUE = new DynamicCommandExceptionType(
             (obj) -> Component.translatable("argument.touhou_little_maid.handle_type.invalid", obj));
-    private static final List<String> HANDLE_TYPES = Lists.newArrayList();
+    private static final List<String> HANDLE_TYPES = List.of("set", "add", "min");
 
     private HandleTypeArgument() {
-        HANDLE_TYPES.add("set");
-        HANDLE_TYPES.add("add");
-        HANDLE_TYPES.add("min");
     }
 
-    public static HandleTypeArgument type() {
-        return new HandleTypeArgument();
-    }
-
-    public static String getType(CommandContext<CommandSourceStack> context, String name) {
-        return context.getArgument(name, String.class);
-    }
-
-    @Override
-    public String parse(StringReader reader) throws CommandSyntaxException {
-        String arg = reader.readUnquotedString();
-        int index = HANDLE_TYPES.indexOf(arg);
-        if (index >= 0) {
-            return HANDLE_TYPES.get(index);
+    public static String getType(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
+        String arg = StringArgumentType.getString(context, name);
+        if (HANDLE_TYPES.contains(arg)) {
+            return arg;
         }
         throw ERROR_INVALID_VALUE.create(arg);
     }
 
-    @Override
-    public <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
+    public static <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
         return SharedSuggestionProvider.suggest(HANDLE_TYPES, builder);
     }
 }

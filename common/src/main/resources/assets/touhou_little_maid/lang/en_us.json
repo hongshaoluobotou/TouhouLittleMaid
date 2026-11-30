@@ -1,4 +1,6 @@
 {
+  "gui.touhou_little_maid.viafabricplus.notice": "ViaFabricPlus compatibility notice\nTouhou Little Maid's ViaFabricPlus compatibility patch could not be applied. This network decoding error may be related. Please report this to the Touhou Little Maid developers with your full client log, ViaFabricPlus version, and server-switching steps. You can try removing ViaFabricPlus temporarily and reconnecting.",
+  "gui.touhou_little_maid.viafabricplus.report": "Report to TLM developers (GitHub)",
   "ai.touhou_little_maid.chat.llm.empty": "There are no LLM sites available, check if the relevant sites are configured",
   "ai.touhou_little_maid.chat.tts.empty": "There are no TTS sites available, check if the relevant sites are configured",
   "ai.touhou_little_maid.chat.stt.empty": "There are no STT sites available, check if the relevant sites are configured",
