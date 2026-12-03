@@ -6,6 +6,7 @@ import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
 import com.github.tartaricacid.touhoulittlemaid.inventory.handler.AvailableMaidInvContainer;
 import com.github.tartaricacid.touhoulittlemaid.inventory.handler.BaubleItemHandler;
 import com.github.tartaricacid.touhoulittlemaid.platform.Platform;
+import com.github.tartaricacid.touhoulittlemaid.platform.item.ItemTransferContainer;
 import com.google.common.base.Preconditions;
 import it.unimi.dsi.fastutil.ints.IntArrayList;
 import it.unimi.dsi.fastutil.ints.IntList;
@@ -56,35 +57,54 @@ public final class ItemsUtil {
         for (int i = 0; i < size && !remaining.isEmpty(); i++) {
             ItemStack existing = container.getItem(i);
             if (!existing.isEmpty() && ItemStack.isSameItemSameComponents(existing, remaining)) {
-                int limit = Math.min(container.getMaxStackSize(), existing.getMaxStackSize());
-                int space = limit - existing.getCount();
-                if (space > 0) {
-                    int move = Math.min(space, remaining.getCount());
-                    if (!simulate) {
-                        existing.grow(move);
-                        container.setChanged();
-                    }
-                    remaining.shrink(move);
-                }
+                remaining = insertItem(container, i, remaining, simulate);
             }
         }
         for (int i = 0; i < size && !remaining.isEmpty(); i++) {
             if (container.getItem(i).isEmpty()) {
-                int move = Math.min(container.getMaxStackSize(), remaining.getCount());
-                if (!simulate) {
-                    container.setItem(i, remaining.copyWithCount(move));
-                    container.setChanged();
-                }
-                remaining.shrink(move);
+                remaining = insertItem(container, i, remaining, simulate);
             }
         }
         return remaining.isEmpty() ? ItemStack.EMPTY : remaining;
+    }
+
+    /** 插入指定槽位，返回实际未被接受的物品，不修改调用方的物品堆。 */
+    public static ItemStack insertItem(Container container, int slot, ItemStack stack, boolean simulate) {
+        if (stack.isEmpty()) {
+            return ItemStack.EMPTY;
+        }
+        if (slot < 0 || slot >= container.getContainerSize()) {
+            return stack.copy();
+        }
+        if (container instanceof ItemTransferContainer transfer) {
+            return transfer.insertItem(slot, stack, simulate);
+        }
+        if (!container.canPlaceItem(slot, stack)) {
+            return stack.copy();
+        }
+        ItemStack existing = container.getItem(slot);
+        if (!existing.isEmpty() && !ItemStack.isSameItemSameComponents(existing, stack)) {
+            return stack.copy();
+        }
+        int limit = Math.min(container.getMaxStackSize(stack), stack.getMaxStackSize());
+        int move = Math.min(stack.getCount(), Math.max(0, limit - existing.getCount()));
+        if (move > 0 && !simulate) {
+            container.setItem(slot, stack.copyWithCount(existing.getCount() + move));
+            container.setChanged();
+        }
+        return move == stack.getCount() ? ItemStack.EMPTY : stack.copyWithCount(stack.getCount() - move);
     }
 
     /**
      * 从容器中提取物品
      */
     public static ItemStack extractItem(Container container, int index, int amount, boolean simulate, @Nullable Object parent) {
+        if (index < 0 || index >= container.getContainerSize() || amount <= 0) {
+            return ItemStack.EMPTY;
+        }
+        if (container instanceof ItemTransferContainer transfer) {
+            return transfer.extractItem(index, amount, simulate);
+        }
         ItemStack stack = container.getItem(index);
         if (stack.isEmpty() || amount <= 0) {
             return ItemStack.EMPTY;
@@ -92,10 +112,7 @@ public final class ItemsUtil {
         int extracted = Math.min(amount, stack.getCount());
         ItemStack result = stack.copyWithCount(extracted);
         if (!simulate) {
-            stack.shrink(extracted);
-            if (stack.isEmpty()) {
-                container.setItem(index, ItemStack.EMPTY);
-            }
+            result = container.removeItem(index, extracted);
             container.setChanged();
         }
         return result;
@@ -283,12 +300,10 @@ public final class ItemsUtil {
         if (component == null) {
             return;
         }
-        int index = 0;
-        for (var template : component.nonEmptyItems()) {
-            if (index >= container.getContainerSize()) {
-                break;
-            }
-            container.setItem(index++, template.create());
+        NonNullList<ItemStack> contents = NonNullList.withSize(container.getContainerSize(), ItemStack.EMPTY);
+        component.copyInto(contents);
+        for (int i = 0; i < contents.size(); i++) {
+            container.setItem(i, contents.get(i));
         }
     }
 

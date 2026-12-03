@@ -1,6 +1,7 @@
 package com.github.tartaricacid.touhoulittlemaid.platform.neoforge;
 
 import com.github.tartaricacid.touhoulittlemaid.platform.item.IItemCapabilityHelper;
+import com.github.tartaricacid.touhoulittlemaid.platform.item.ItemTransferContainer;
 import net.minecraft.core.Direction;
 import net.minecraft.world.Container;
 import net.minecraft.world.entity.Entity;
@@ -25,7 +26,7 @@ public final class NeoForgeItemCapabilityHelper implements IItemCapabilityHelper
 
     @Override
     public Container getBlockContainer(BlockEntity blockEntity, Direction side) {
-        if (blockEntity.getLevel() == null) {
+        if (blockEntity == null || blockEntity.getLevel() == null) {
             return null;
         }
         return wrap(blockEntity.getLevel().getCapability(Capabilities.Item.BLOCK, blockEntity.getBlockPos(), side));
@@ -43,7 +44,7 @@ public final class NeoForgeItemCapabilityHelper implements IItemCapabilityHelper
     /**
      * 把 {@link ResourceHandler} 适配为只读 + 写入的 vanilla 容器视图
      */
-    private record HandlerContainer(ResourceHandler<ItemResource> handler) implements Container {
+    private record HandlerContainer(ResourceHandler<ItemResource> handler) implements ItemTransferContainer {
         @Override
         public int getContainerSize() {
             return this.handler.size();
@@ -64,7 +65,7 @@ public final class NeoForgeItemCapabilityHelper implements IItemCapabilityHelper
             if (slot < 0 || slot >= this.handler.size()) {
                 return ItemStack.EMPTY;
             }
-            int amount = (int) this.handler.getAmountAsLong(slot);
+            int amount = (int) Math.min(Integer.MAX_VALUE, Math.max(0, this.handler.getAmountAsLong(slot)));
             if (amount <= 0) {
                 return ItemStack.EMPTY;
             }
@@ -73,19 +74,7 @@ public final class NeoForgeItemCapabilityHelper implements IItemCapabilityHelper
 
         @Override
         public ItemStack removeItem(int slot, int amount) {
-            if (slot < 0 || slot >= this.handler.size() || amount <= 0) {
-                return ItemStack.EMPTY;
-            }
-            ItemResource resource = this.handler.getResource(slot);
-            if (resource.isEmpty()) {
-                return ItemStack.EMPTY;
-            }
-            int extracted;
-            try (Transaction transaction = Transaction.openRoot()) {
-                extracted = this.handler.extract(slot, resource, amount, transaction);
-                transaction.commit();
-            }
-            return extracted <= 0 ? ItemStack.EMPTY : resource.toStack(extracted);
+            return this.extractItem(slot, amount, false);
         }
 
         @Override
@@ -93,7 +82,7 @@ public final class NeoForgeItemCapabilityHelper implements IItemCapabilityHelper
             if (slot < 0 || slot >= this.handler.size()) {
                 return ItemStack.EMPTY;
             }
-            return this.removeItem(slot, (int) this.handler.getAmountAsLong(slot));
+            return this.removeItem(slot, Integer.MAX_VALUE);
         }
 
         @Override
@@ -101,13 +90,56 @@ public final class NeoForgeItemCapabilityHelper implements IItemCapabilityHelper
             if (slot < 0 || slot >= this.handler.size()) {
                 return;
             }
-            this.removeItemNoUpdate(slot);
-            if (stack.isEmpty()) {
-                return;
+            try (Transaction transaction = Transaction.openRoot()) {
+                long existingAmount = this.handler.getAmountAsLong(slot);
+                ItemResource existingResource = this.handler.getResource(slot);
+                // ResourceHandler's extraction API takes an int. Never truncate a larger
+                // existing amount: replacing it would otherwise leave an untracked remainder.
+                if (existingAmount > Integer.MAX_VALUE) {
+                    return;
+                }
+                if (existingAmount > 0 && this.handler.extract(slot, existingResource, (int) existingAmount, transaction) != existingAmount) {
+                    return;
+                }
+                if (!stack.isEmpty()) {
+                    long inserted = this.handler.insert(slot, ItemResource.of(stack), stack.getCount(), transaction);
+                    if (inserted != stack.getCount()) {
+                        return;
+                    }
+                }
+                transaction.commit();
+            }
+        }
+
+        @Override
+        public ItemStack insertItem(int slot, ItemStack stack, boolean simulate) {
+            if (slot < 0 || slot >= this.handler.size() || stack.isEmpty()) {
+                return stack;
             }
             try (Transaction transaction = Transaction.openRoot()) {
-                this.handler.insert(slot, ItemResource.of(stack), stack.getCount(), transaction);
-                transaction.commit();
+                int inserted = this.handler.insert(slot, ItemResource.of(stack), stack.getCount(), transaction);
+                if (!simulate) {
+                    transaction.commit();
+                }
+                return inserted >= stack.getCount() ? ItemStack.EMPTY : stack.copyWithCount(stack.getCount() - inserted);
+            }
+        }
+
+        @Override
+        public ItemStack extractItem(int slot, int amount, boolean simulate) {
+            if (slot < 0 || slot >= this.handler.size() || amount <= 0) {
+                return ItemStack.EMPTY;
+            }
+            ItemResource resource = this.handler.getResource(slot);
+            if (resource.isEmpty()) {
+                return ItemStack.EMPTY;
+            }
+            try (Transaction transaction = Transaction.openRoot()) {
+                int extracted = this.handler.extract(slot, resource, amount, transaction);
+                if (!simulate) {
+                    transaction.commit();
+                }
+                return extracted <= 0 ? ItemStack.EMPTY : resource.toStack(extracted);
             }
         }
 

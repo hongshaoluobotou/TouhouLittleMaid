@@ -12,8 +12,8 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.world.item.ItemStack;
-import org.apache.commons.compress.utils.Lists;
 
+import java.util.ArrayList;
 import java.util.List;
 
 public class WirelessIOConfigSlotGui extends Screen {
@@ -27,15 +27,12 @@ public class WirelessIOConfigSlotGui extends Screen {
 
     protected WirelessIOConfigSlotGui(ItemStack wirelessIO) {
         super(Component.literal("Wireless IO Config Slot GUI"));
-        configData = ItemWirelessIO.getSlotConfig(wirelessIO);
-        if (configData == null) {
-            configData = Lists.newArrayList();
-        }
-        int configDataSize = configData.size();
-        if (configDataSize < SLOT_NUM) {
-            for (int i = configDataSize; i < SLOT_NUM; i++) {
-                configData.add(false);
-            }
+        List<Boolean> storedConfig = ItemWirelessIO.getSlotConfig(wirelessIO);
+        configData = storedConfig == null
+                ? new ArrayList<>()
+                : new ArrayList<>(storedConfig.subList(0, Math.min(storedConfig.size(), SLOT_NUM)));
+        for (int i = configData.size(); i < SLOT_NUM; i++) {
+            configData.add(false);
         }
     }
 

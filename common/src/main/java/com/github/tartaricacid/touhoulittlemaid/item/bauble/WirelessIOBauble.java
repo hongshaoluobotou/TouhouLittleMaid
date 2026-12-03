@@ -1,7 +1,5 @@
 package com.github.tartaricacid.touhoulittlemaid.item.bauble;
 
-import com.github.tartaricacid.touhoulittlemaid.platform.Platform;
-import net.minecraft.world.Container;
 import com.github.tartaricacid.touhoulittlemaid.advancements.maid.TriggerType;
 import com.github.tartaricacid.touhoulittlemaid.api.bauble.IMaidBauble;
 import com.github.tartaricacid.touhoulittlemaid.api.event.MaidWirelessIOEvent;
@@ -11,9 +9,12 @@ import com.github.tartaricacid.touhoulittlemaid.inventory.handler.WirelessIOItem
 import com.github.tartaricacid.touhoulittlemaid.item.ItemWirelessIO;
 import com.github.tartaricacid.touhoulittlemaid.network.NetworkHandler;
 import com.github.tartaricacid.touhoulittlemaid.network.message.TeleportItemParticlePackage;
+import com.github.tartaricacid.touhoulittlemaid.platform.Platform;
 import com.github.tartaricacid.touhoulittlemaid.util.ItemsUtil;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.Container;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.block.entity.BlockEntity;
@@ -30,7 +31,7 @@ public class WirelessIOBauble implements IMaidBauble {
     @Override
     public void onTick(EntityMaid maid, ItemStack baubleItem) {
         // 女仆 GUI 打开时不进行物品传输，避免潜在的刷物品问题
-        if (maid.tickCount % 100 != 0 || maid.guiOpening) {
+        if (maid.level.isClientSide() || maid.tickCount % 100 != 0 || maid.guiOpening) {
             return;
         }
 
@@ -88,7 +89,7 @@ public class WirelessIOBauble implements IMaidBauble {
         }
     }
 
-    private static ItemStack insertItemStacked(Container inventory, ItemStack stack,
+    private static ItemStack insertItemStacked(Container inventory, ItemStack stack, boolean simulate,
                                                @Nullable List<Boolean> slotConfig) {
         if (stack.isEmpty()) {
             return ItemStack.EMPTY;
@@ -96,7 +97,7 @@ public class WirelessIOBauble implements IMaidBauble {
 
         // 不可堆叠的物品，不用考虑背包碎片化问题，直接遍历插入
         if (!stack.isStackable()) {
-            return insertItem(inventory, stack, slotConfig);
+            return insertItem(inventory, stack, simulate, slotConfig);
         }
 
         int size = inventory.getContainerSize();
@@ -109,7 +110,7 @@ public class WirelessIOBauble implements IMaidBauble {
             }
             ItemStack slotStack = inventory.getItem(i);
             if (!slotStack.isEmpty() && slotStack.isStackable() && ItemStack.isSameItemSameComponents(slotStack, stack)) {
-                stack = ItemsUtil.insertItemStacked(inventory, stack, false, null);
+                stack = ItemsUtil.insertItem(inventory, i, stack, simulate);
                 if (stack.isEmpty()) {
                     return ItemStack.EMPTY;
                 }
@@ -123,7 +124,7 @@ public class WirelessIOBauble implements IMaidBauble {
             }
             ItemStack slotStack = inventory.getItem(i);
             if (slotStack.isEmpty()) {
-                stack = ItemsUtil.insertItemStacked(inventory, stack, false, null);
+                stack = ItemsUtil.insertItem(inventory, i, stack, simulate);
                 if (stack.isEmpty()) {
                     return ItemStack.EMPTY;
                 }
@@ -133,7 +134,7 @@ public class WirelessIOBauble implements IMaidBauble {
         return stack;
     }
 
-    private static ItemStack insertItem(Container dest, ItemStack stack,
+    private static ItemStack insertItem(Container dest, ItemStack stack, boolean simulate,
                                         @Nullable List<Boolean> slotConfig) {
         if (stack.isEmpty()) {
             return stack;
@@ -144,7 +145,7 @@ public class WirelessIOBauble implements IMaidBauble {
                 continue;
             }
             // 逐次插入物品，直至为空
-            stack = ItemsUtil.insertItemStacked(dest, stack, false, null);
+            stack = ItemsUtil.insertItem(dest, i, stack, simulate);
             if (stack.isEmpty()) {
                 return ItemStack.EMPTY;
             }
@@ -154,19 +155,24 @@ public class WirelessIOBauble implements IMaidBauble {
 
     private static List<Boolean> getSlotConfig(ItemStack baubleItem, Container maidInv) {
         List<Boolean> slotConfig = ItemWirelessIO.getSlotConfig(baubleItem);
-        List<Boolean> slotConfigData;
+        List<Boolean> slotConfigData = new ArrayList<>(Collections.nCopies(SLOT_NUM, false));
         if (slotConfig != null) {
-            slotConfigData = new ArrayList<>(slotConfig);
+            for (int i = 0; i < Math.min(SLOT_NUM, slotConfig.size()); i++) {
+                slotConfigData.set(i, Boolean.TRUE.equals(slotConfig.get(i)));
+            }
             // 主副手槽位的设置，因为背包是可变大小的，需要动态复制主副手的 index
-            slotConfigData.set(maidInv.getContainerSize() - 2, slotConfig.get(SLOT_NUM - 2));
-            slotConfigData.set(maidInv.getContainerSize() - 1, slotConfig.get(SLOT_NUM - 1));
-        } else {
-            slotConfigData = new ArrayList<>(Collections.nCopies(SLOT_NUM, false));
+            boolean mainHand = slotConfigData.get(SLOT_NUM - 2);
+            boolean offHand = slotConfigData.get(SLOT_NUM - 1);
+            slotConfigData.set(maidInv.getContainerSize() - 2, mainHand);
+            slotConfigData.set(maidInv.getContainerSize() - 1, offHand);
         }
         return slotConfigData;
     }
 
     private static boolean allowMove(ItemStack stack, boolean isBlacklist, Container filterList) {
+        if (stack.isEmpty()) {
+            return false;
+        }
         for (int i = 0; i < filterList.getContainerSize(); i++) {
             ItemStack filterStack = filterList.getItem(i);
             if (ItemStack.isSameItem(stack, filterStack)) {
@@ -189,22 +195,28 @@ public class WirelessIOBauble implements IMaidBauble {
             }
 
             // 黑白名单检查
-            ItemStack maidInvItem = maidInv.getItem(i);
+            ItemStack maidInvItem = maidInv.getItem(i).copy();
             boolean allowMove = allowMove(maidInvItem, isBlacklist, filterList);
             if (!allowMove) {
                 continue;
             }
 
             int beforeCount = maidInvItem.getCount();
-            ItemStack after = ItemsUtil.insertItemStacked(chestInv, maidInvItem.copy(), false, null);
-            int afterCount = after.getCount();
+            ItemStack simulated = ItemsUtil.insertItemStacked(chestInv, maidInvItem, true, null);
+            ItemStack extracted = ItemsUtil.extractItem(maidInv, i, beforeCount - simulated.getCount(), false, null);
+            ItemStack after = ItemsUtil.insertItemStacked(chestInv, extracted, false, null);
+            int moved = extracted.getCount() - after.getCount();
+            if (!after.isEmpty()) {
+                ItemStack remaining = ItemsUtil.insertItem(maidInv, i, after, false);
+                if (!remaining.isEmpty() && maid.level instanceof ServerLevel level) {
+                    maid.spawnAtLocation(level, remaining);
+                }
+            }
 
-            // 执行女仆背包扣除
-            if (beforeCount != afterCount) {
-                ItemsUtil.extractItem(maidInv, i, beforeCount - afterCount, false, null);
+            if (moved > 0) {
                 // 发射粒子和音效
                 NetworkHandler.sendToNearby(maid, new TeleportItemParticlePackage(
-                        maid.getId(), chestPos, maidInvItem, false, delayTicks
+                        maid.getId(), chestPos, maidInvItem.copyWithCount(moved), false, delayTicks
                 ));
                 delayTicks++;
             }
@@ -219,22 +231,35 @@ public class WirelessIOBauble implements IMaidBauble {
         int delayTicks = 0;
         for (int i = 0; i < chestInv.getContainerSize(); i++) {
             // 女仆的槽位配置检查在后面的 insertItemStacked 里
-            ItemStack chestInvItem = chestInv.getItem(i);
+            ItemStack chestInvItem = ItemsUtil.extractItem(chestInv, i, Integer.MAX_VALUE, true, null);
             boolean allowMove = allowMove(chestInvItem, isBlacklist, filterList);
             if (!allowMove) {
                 continue;
             }
 
             int beforeCount = chestInvItem.getCount();
-            ItemStack after = insertItemStacked(maidInv, chestInvItem.copy(), slotConfig);
-            int afterCount = after.getCount();
-
-            // 执行女仆背包扣除
-            if (beforeCount != afterCount) {
-                ItemsUtil.extractItem(chestInv, i, beforeCount - afterCount, false, null);
+            // 先按槽位限制模拟接收量，再实际提取，不能先给女仆复制物品再尝试扣箱子。
+            ItemStack simulated = insertItemStacked(maidInv, chestInvItem, true, slotConfig);
+            int amount = beforeCount - simulated.getCount();
+            ItemStack extracted = ItemsUtil.extractItem(chestInv, i, amount, false, null);
+            if (!extracted.isEmpty()) {
+                ItemStack after = insertItemStacked(maidInv, extracted.copy(), false, slotConfig);
+                if (!after.isEmpty()) {
+                    ItemStack remaining = ItemsUtil.insertItem(chestInv, i, after, false);
+                    if (!remaining.isEmpty()) {
+                        remaining = ItemsUtil.insertItemStacked(chestInv, remaining, false, null);
+                    }
+                    if (!remaining.isEmpty() && maid.level instanceof ServerLevel level) {
+                        maid.spawnAtLocation(level, remaining);
+                    }
+                }
+                int moved = extracted.getCount() - after.getCount();
+                if (moved <= 0) {
+                    continue;
+                }
                 // 发射粒子和音效
                 NetworkHandler.sendToNearby(maid, new TeleportItemParticlePackage(
-                        maid.getId(), chestPos, chestInvItem, true, delayTicks
+                        maid.getId(), chestPos, extracted.copyWithCount(moved), true, delayTicks
                 ));
                 delayTicks++;
             }
