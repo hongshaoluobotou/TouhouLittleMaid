@@ -84,8 +84,8 @@ public class ItemWirelessIO extends Item implements MenuProvider {
     }
 
     public static void setSlotConfig(ItemStack stack, List<Boolean> config) {
-        if (stack.is(InitItems.WIRELESS_IO.get())) {
-            stack.set(SLOT_CONFIG_TAG.get(), config);
+        if (stack.is(InitItems.WIRELESS_IO.get()) && config != null && config.size() == 38) {
+            stack.set(SLOT_CONFIG_TAG.get(), List.copyOf(config));
         }
     }
 

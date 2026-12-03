@@ -34,7 +34,7 @@ public record WirelessIOSlotConfigPackage(List<Boolean> configData) implements C
                 ServerPlayer sender = (ServerPlayer) context.player();
                 ItemStack handItem = sender.getMainHandItem();
                 if (handItem.getItem() == InitItems.WIRELESS_IO.get()) {
-                    if (!message.configData.isEmpty()) {
+                    if (message.configData.size() == 38) {
                         ItemWirelessIO.setSlotConfig(handItem, message.configData);
                     }
                     com.github.tartaricacid.touhoulittlemaid.platform.Platform.get().openMenu(sender, (ItemWirelessIO) handItem.getItem(), buffer -> ItemStack.STREAM_CODEC.encode(buffer, handItem));

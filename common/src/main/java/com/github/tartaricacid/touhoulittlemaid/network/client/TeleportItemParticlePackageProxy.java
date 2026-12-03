@@ -58,17 +58,17 @@ public class TeleportItemParticlePackageProxy {
         Vec3 fromPos;
         Vec3 toPos;
         if (message.chestToMaid()) {
-            fromPos = maid.position().add(0, eyeHeight, 0);
-            toPos = Vec3.atCenterOf(message.chestPos());
-        } else {
             fromPos = Vec3.atCenterOf(message.chestPos());
             toPos = maid.position().add(0, eyeHeight, 0);
+        } else {
+            fromPos = maid.position().add(0, eyeHeight, 0);
+            toPos = Vec3.atCenterOf(message.chestPos());
         }
 
-        ItemEntity fromEntity = new ItemEntity(level, fromPos.x, fromPos.y, fromPos.z, ItemStack.EMPTY);
-        ItemEntity toEntity = new ItemEntity(level, toPos.x, toPos.y, toPos.z, message.itemStack());
+        ItemEntity fromEntity = new ItemEntity(level, fromPos.x, fromPos.y, fromPos.z, message.itemStack());
+        ItemEntity toEntity = new ItemEntity(level, toPos.x, toPos.y, toPos.z, ItemStack.EMPTY);
 
-        EntityRenderState itemState = mc.getEntityRenderDispatcher().extractEntity(toEntity, 1.0F);
-        mc.particleEngine.add(new ItemPickupParticle(level, itemState, fromEntity, toPos.subtract(fromPos)));
+        EntityRenderState itemState = mc.getEntityRenderDispatcher().extractEntity(fromEntity, 1.0F);
+        mc.particleEngine.add(new ItemPickupParticle(level, itemState, toEntity, toPos.subtract(fromPos)));
     }
 }
