@@ -63,7 +63,24 @@ jobs:
           MAVEN_USERNAME: ${{ secrets.MAVEN_USERNAME }}
           MAVEN_PASSWORD: ${{ secrets.MAVEN_PASSWORD }}
         run: |
-          ./gradlew :fabric:publishMavenJavaPublicationToZakuRepository :neoforge:publishMavenJavaPublicationToZakuRepository -PmavenRevision="${GITHUB_SHA}" --no-daemon --console=plain
+          # 土豆服务器频繁 5xx：504 Gateway Time-out / 521 Origin Down，得多尝试
+          # 最多重试 10 次，失败后立即重试，单次最多 10 分钟，超时杀掉重试。
+          for attempt in $(seq 1 10); do
+            echo "===== Publish attempt ${attempt}/10 ====="
+            rc=0
+            timeout --kill-after=30s 10m ./gradlew :fabric:publishMavenJavaPublicationToZakuRepository :neoforge:publishMavenJavaPublicationToZakuRepository -PmavenRevision="${GITHUB_SHA}" --no-daemon --console=plain || rc=$?
+            if [ "${rc}" -eq 0 ]; then
+              echo "Publish succeeded on attempt ${attempt}."
+              exit 0
+            fi
+            if [ "${rc}" -eq 124 ] || [ "${rc}" -eq 137 ]; then
+              echo "Publish attempt ${attempt} timed out after 10m (exit ${rc})." >&2
+            else
+              echo "Publish attempt ${attempt} failed (exit ${rc})." >&2
+            fi
+          done
+          echo "Publish failed after 10 attempts." >&2
+          exit 1
 
       - name: Rename Build Artifacts
         run: |
