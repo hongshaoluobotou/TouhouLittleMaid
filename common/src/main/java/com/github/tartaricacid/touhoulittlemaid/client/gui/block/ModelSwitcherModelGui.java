@@ -11,7 +11,11 @@ import com.github.tartaricacid.touhoulittlemaid.client.util.EntityCacheUtil;
 import com.github.tartaricacid.touhoulittlemaid.util.migrate.ScreenUtil;
 import net.minecraft.ChatFormatting;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+//#if MC<260400
+import static net.minecraft.client.gui.screens.inventory.InventoryScreen.extractEntityInInventoryFollowsMouse;
+//#else
+import static com.github.tartaricacid.touhoulittlemaid.client.InventoryPreview.extractEntityInInventoryFollowsMouse;
+//#endif
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.Level;
@@ -40,7 +44,7 @@ public class ModelSwitcherModelGui extends AbstractModelGui<EntityMaid, MaidMode
         float renderItemScale = CustomPackLoader.MAID_MODELS.getModelRenderItemScale(entity.getModelId());
         int centerX = (middleX - 256 / 2) / 2;
         int yOffset = (int) (45 * (renderItemScale - 1));
-        InventoryScreen.extractEntityInInventoryFollowsMouse(
+        extractEntityInInventoryFollowsMouse(
                 graphics,
                 centerX - 100,
                 middleY - 100,
@@ -131,7 +135,7 @@ public class ModelSwitcherModelGui extends AbstractModelGui<EntityMaid, MaidMode
         }
         // 女仆换皮肤界面需要指定 YSM 渲染为空
         maid.setIsYsmModel(false);
-        InventoryScreen.extractEntityInInventoryFollowsMouse(
+        extractEntityInInventoryFollowsMouse(
                 graphics,
                 posX - 10,
                 posY - 32,

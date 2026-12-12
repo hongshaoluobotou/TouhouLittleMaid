@@ -10,7 +10,11 @@ import net.minecraft.world.level.pathfinder.PathType;
 public class MaidPathNavigation extends GroundPathNavigation {
     public MaidPathNavigation(Mob mob, Level level) {
         super(mob, level);
+//#if MC<260400
         this.mob.setPathfindingMalus(PathType.COCOA, -1.0F);
+//#else
+        this.mob.setPathfindingMalus(PathType.AVOID_IN_AIR, -1.0F);
+//#endif
     }
 
     @Override

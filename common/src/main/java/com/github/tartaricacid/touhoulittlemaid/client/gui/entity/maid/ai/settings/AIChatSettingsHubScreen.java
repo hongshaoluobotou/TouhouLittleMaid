@@ -203,7 +203,11 @@ public abstract class AIChatSettingsHubScreen extends Screen {
     }
 
     private int addSiteSideButtons(int sideY) {
+//#if MC<260400
         this.addRenderableOnly(new SideGroupWidget(this.startX, sideY, SITE_NAME));
+//#else
+        this.renderables.add(new SideGroupWidget(this.startX, sideY, SITE_NAME));
+//#endif
 
         sideY += 20;
         this.addRenderableWidget(new SideButton(Type.LLM_SITE, this.startX, sideY, SITE_LLM_NAME, b -> this.switchTo(Type.LLM_SITE)));
@@ -216,7 +220,11 @@ public abstract class AIChatSettingsHubScreen extends Screen {
 
     private void addSTTSideButtons(int sideY) {
         sideY += 30;
+//#if MC<260400
         this.addRenderableOnly(new SideGroupWidget(this.startX, sideY, STT_NAME));
+//#else
+        this.renderables.add(new SideGroupWidget(this.startX, sideY, STT_NAME));
+//#endif
 
         sideY += 20;
         this.addRenderableWidget(new SideButton(Type.STT_CONFIG, this.startX, sideY, STT_CONFIG_NAME, b -> this.switchTo(Type.STT_CONFIG)));

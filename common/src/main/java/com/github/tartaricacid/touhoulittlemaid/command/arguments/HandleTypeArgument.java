@@ -1,13 +1,15 @@
 package com.github.tartaricacid.touhoulittlemaid.command.arguments;
 
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.DynamicCommandExceptionType;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
 import com.mojang.brigadier.suggestion.Suggestions;
 import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import net.minecraft.commands.CommandSourceStack;
+//#if MC<260400
 import net.minecraft.commands.SharedSuggestionProvider;
+//#endif
 import net.minecraft.network.chat.Component;
 
 import java.util.List;
@@ -25,14 +27,24 @@ public final class HandleTypeArgument {
     }
 
     public static String getType(CommandContext<CommandSourceStack> context, String name) throws CommandSyntaxException {
-        String arg = StringArgumentType.getString(context, name);
+        String arg = context.getArgument(name, String.class);
         if (HANDLE_TYPES.contains(arg)) {
             return arg;
         }
         throw ERROR_INVALID_VALUE.create(arg);
     }
 
+    public static SuggestionProvider<CommandSourceStack> suggestions() {
+        //#if MC<260400
+        return HandleTypeArgument::listSuggestions;
+        //#else
+        return new net.minecraft.commands.suggestions.SuggestLiteralString(HANDLE_TYPES).toBrigadier();
+        //#endif
+    }
+
+    //#if MC<260400
     public static <S> CompletableFuture<Suggestions> listSuggestions(CommandContext<S> context, SuggestionsBuilder builder) {
         return SharedSuggestionProvider.suggest(HANDLE_TYPES, builder);
     }
+    //#endif
 }

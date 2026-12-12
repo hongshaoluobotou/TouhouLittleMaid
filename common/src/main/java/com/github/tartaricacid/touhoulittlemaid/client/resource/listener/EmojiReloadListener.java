@@ -4,7 +4,6 @@ import com.google.common.collect.Lists;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
-import net.minecraft.util.Mth;
 
 import java.util.List;
 import java.util.Optional;
@@ -50,8 +49,8 @@ public class EmojiReloadListener implements ResourceManagerReloadListener {
             if (matcher.matches()) {
                 int width = parseSize(matcher.group(1));
                 int height = parseSize(matcher.group(2));
-                width = Mth.clamp(width, MIN_SIZE, MAX_SIZE);
-                height = Mth.clamp(height, MIN_SIZE, MAX_SIZE);
+                width = Math.clamp(width, MIN_SIZE, MAX_SIZE);
+                height = Math.clamp(height, MIN_SIZE, MAX_SIZE);
                 return new EmojiResource(res, format, width, height);
             } else {
                 // 默认大小 24x24

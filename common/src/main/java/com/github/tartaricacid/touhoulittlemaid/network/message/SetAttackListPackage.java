@@ -25,7 +25,11 @@ public record SetAttackListPackage(int entityId,
     public static final CustomPacketPayload.Type<SetAttackListPackage> TYPE = new CustomPacketPayload.Type<>(modLoc("set_attack_list"));
     public static final StreamCodec<ByteBuf, Map<Identifier, MonsterType>> LIST_STREAM_CODEC = ByteBufCodecs.map(HashMap::new,
             Identifier.STREAM_CODEC,
+//#if MC<260400
             ByteBufCodecs.fromCodec(MonsterType.CODEC),
+//#else
+            ByteBufCodecs.fromCodec(MonsterType.CODEC, net.minecraft.nbt.NbtAccounter::defaultQuota),
+//#endif
             65536
     );
 

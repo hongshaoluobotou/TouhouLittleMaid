@@ -33,7 +33,11 @@ public class MaidConfigButton extends Button {
     }
 
     @Override
+//#if MC<260400
     protected void extractContents(GuiGraphicsExtractor graphics, int pMouseX, int pMouseY, float pPartialTick) {
+//#else
+    protected void extractContents(GuiGraphicsExtractor graphics) {
+//#endif
         Minecraft mc = Minecraft.getInstance();
         if (this.isHovered) {
             GuiTools.guiBlit(graphics, ICON, this.getX(), this.getY(), 63, 141, this.width, this.height);

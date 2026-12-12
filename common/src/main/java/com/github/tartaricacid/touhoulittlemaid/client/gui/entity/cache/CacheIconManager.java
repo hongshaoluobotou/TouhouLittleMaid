@@ -17,7 +17,11 @@ import com.github.tartaricacid.touhoulittlemaid.api.client.render.MaidRenderStat
 import com.github.tartaricacid.touhoulittlemaid.blockentity.BlockEntityModelSwitcher;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+//#if MC<260400
+import static net.minecraft.client.gui.screens.inventory.InventoryScreen.extractEntityInInventoryFollowsMouse;
+//#else
+import static com.github.tartaricacid.touhoulittlemaid.client.InventoryPreview.extractEntityInInventoryFollowsMouse;
+//#endif
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.Level;
 
@@ -96,7 +100,7 @@ public final class CacheIconManager {
 
         int half = scaleModified / 2;
         int yOffset = scaleModified * 6 / 5;
-        InventoryScreen.extractEntityInInventoryFollowsMouse(
+        extractEntityInInventoryFollowsMouse(
                 graphics,
                 posX, posY - 3, posX + scaleModified, posY + yOffset - 3,
                 (int) (half * modelInfo.getRenderItemScale()),
@@ -116,7 +120,7 @@ public final class CacheIconManager {
 
         int half = scaleModified / 2;
         int yOffset = scaleModified * 3 / 2;
-        InventoryScreen.extractEntityInInventoryFollowsMouse(
+        extractEntityInInventoryFollowsMouse(
                 graphics,
                 posX, posY, posX + scaleModified, posY + yOffset,
                 (int) (half * modelInfo.getRenderItemScale() * 0.9),

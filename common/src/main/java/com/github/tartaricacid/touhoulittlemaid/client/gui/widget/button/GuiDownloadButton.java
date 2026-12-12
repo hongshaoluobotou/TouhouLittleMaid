@@ -35,7 +35,11 @@ public class GuiDownloadButton extends Button {
     }
 
     @Override
+//#if MC<260400
     public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+//#else
+    public void extractContents(GuiGraphicsExtractor graphics) {
+//#endif
         this.extractDefaultSprite(graphics);
         this.extractDefaultLabel(graphics.textRendererForWidget(this, HoveredTextEffects.NONE));
     }

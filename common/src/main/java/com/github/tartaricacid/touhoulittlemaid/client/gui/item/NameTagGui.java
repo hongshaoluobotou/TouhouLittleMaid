@@ -9,7 +9,11 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
+//#if MC<260400
 import net.minecraft.client.renderer.RenderPipelines;
+//#else
+import net.minecraft.client.gui.GuiPipeline;
+//#endif
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import org.apache.commons.lang3.StringUtils;
@@ -53,17 +57,39 @@ public class NameTagGui extends Screen {
     }
 
     @Override
+//#if MC<260400
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+//#else
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+//#endif
         int middleX = this.width / 2;
         int middleY = this.height / 2;
+//#if MC<260400
         textField.extractRenderState(graphics, mouseX, mouseY, partialTicks);
+//#else
+        textField.extractRenderState(graphics);
+//#endif
         for (Renderable renderable : this.renderables) {
+//#if MC<260400
             renderable.extractRenderState(graphics, mouseX, mouseY, partialTicks);
+//#else
+            renderable.extractRenderState(graphics);
+//#endif
         }
         if (!alwaysShow) {
+//#if MC<260400
             graphics.blitSprite(RenderPipelines.GUI_TEXTURED, CANCEL_SPRITE, middleX + 82, middleY - 26, 18, 18);
+//#else
+            graphics.blitSprite(GuiPipeline.TEXTURED, CANCEL_SPRITE, middleX + 82, middleY - 26, 18, 18);
+//#endif
         } else {
+//#if MC<260400
             graphics.blitSprite(RenderPipelines.GUI_TEXTURED, CONFIRM_SPRITE, middleX + 82, middleY - 26, 18, 18);
+//#else
+            graphics.blitSprite(GuiPipeline.TEXTURED, CONFIRM_SPRITE, middleX + 82, middleY - 26, 18, 18);
+//#endif
         }
         if (alwaysShowButton.isHovered()) {
             graphics.setTooltipForNextFrame(font, Component.translatable("gui.touhou_little_maid.tag.always_show"), mouseX, mouseY);

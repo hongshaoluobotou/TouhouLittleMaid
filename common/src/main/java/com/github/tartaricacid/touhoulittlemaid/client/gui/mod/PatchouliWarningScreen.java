@@ -1,18 +1,15 @@
 package com.github.tartaricacid.touhoulittlemaid.client.gui.mod;
 
 import com.mojang.blaze3d.Blaze3D;
-
 import com.github.tartaricacid.touhoulittlemaid.util.migrate.ScreenUtil;
-import net.minecraft.client.gui.ActiveTextCollector;
-import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.TextAlignment;
 import net.minecraft.client.gui.components.Button;
-import net.minecraft.client.gui.components.MultiLineLabel;
+import net.minecraft.client.gui.components.MultiLineTextWidget;
+import net.minecraft.client.gui.layouts.FrameLayout;
+import net.minecraft.client.gui.layouts.LinearLayout;
 import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Util;
 import org.apache.commons.lang3.StringUtils;
 
 import java.net.URI;
@@ -20,7 +17,6 @@ import java.net.URI;
 public class PatchouliWarningScreen extends Screen {
     private final String patchouliUrl = "https://www.curseforge.com/minecraft/mc-mods/patchouli";
     private final Screen lastScreen;
-    private MultiLineLabel message = MultiLineLabel.EMPTY;
 
     protected PatchouliWarningScreen(Screen lastScreen) {
         super(Component.literal("Patchouli"));
@@ -33,18 +29,22 @@ public class PatchouliWarningScreen extends Screen {
 
     @Override
     protected void init() {
-        int posX = (this.width - 200) / 2;
-        int posY = this.height / 2;
-        this.message = MultiLineLabel.create(this.font, Component.translatable("gui.touhou_little_maid.patchouli_warning.tips"), 300);
-        this.addRenderableWidget(Button.builder(Component.translatable("gui.touhou_little_maid.patchouli_warning.download"), b -> openUrl(patchouliUrl)).bounds(posX, posY - 15, 200, 20).build());
-        this.addRenderableWidget(Button.builder(CommonComponents.GUI_BACK, (pressed) -> ScreenUtil.setScreen(this.lastScreen)).bounds(posX, posY + 50, 200, 20).build());
-    }
+        LinearLayout layout = LinearLayout.vertical().spacing(10);
+        layout.defaultCellSetting().alignHorizontallyCenter();
 
-    @Override
-    public void extractRenderState(GuiGraphicsExtractor graphics, int pMouseX, int pMouseY, float pPartialTick) {
-        ActiveTextCollector textRenderer = graphics.textRenderer();
-        this.message.visitLines(TextAlignment.CENTER, this.width / 2, 100, 9, textRenderer);
-        super.extractRenderState(graphics, pMouseX, pMouseY, pPartialTick);
+        Component tips = Component.translatable("gui.touhou_little_maid.patchouli_warning.tips");
+        layout.addChild(new MultiLineTextWidget(tips, this.font)
+                .setMaxWidth(Math.min(300, this.width - 20))
+                .setCentered(true));
+
+        Component download = Component.translatable("gui.touhou_little_maid.patchouli_warning.download");
+        layout.addChild(Button.builder(download, button -> openUrl(patchouliUrl)).width(200).build());
+        layout.addChild(Button.builder(CommonComponents.GUI_BACK, button -> ScreenUtil.setScreen(this.lastScreen))
+                .width(200).build());
+
+        layout.arrangeElements();
+        FrameLayout.centerInRectangle(layout, 0, 0, this.width, this.height);
+        layout.visitWidgets(this::addRenderableWidget);
     }
 
     private void openUrl(String url) {

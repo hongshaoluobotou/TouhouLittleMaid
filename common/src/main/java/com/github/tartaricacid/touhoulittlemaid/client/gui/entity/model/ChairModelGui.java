@@ -9,7 +9,11 @@ import com.github.tartaricacid.touhoulittlemaid.network.message.ChairModelPackag
 import com.github.tartaricacid.touhoulittlemaid.client.util.EntityCacheUtil;
 import com.github.tartaricacid.touhoulittlemaid.util.migrate.ScreenUtil;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+//#if MC<260400
+import static net.minecraft.client.gui.screens.inventory.InventoryScreen.extractEntityInInventoryFollowsMouse;
+//#else
+import static com.github.tartaricacid.touhoulittlemaid.client.InventoryPreview.extractEntityInInventoryFollowsMouse;
+//#endif
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.Level;
@@ -30,7 +34,7 @@ public class ChairModelGui extends AbstractModelGui<EntityChair, ChairModelInfo>
         float renderItemScale = CustomPackLoader.CHAIR_MODELS.getModelRenderItemScale(entity.getModelId());
         int centerX = (middleX - 256 / 2) / 2;
         int centerY = middleY + 80;
-        InventoryScreen.extractEntityInInventoryFollowsMouse(
+        extractEntityInInventoryFollowsMouse(
                 graphics,
                 centerX - 68,
                 centerY - 100,
@@ -105,7 +109,7 @@ public class ChairModelGui extends AbstractModelGui<EntityChair, ChairModelInfo>
         EntityChair chair = EntityCacheUtil.getChair(world, EntitySpawnReason.COMMAND);
 
         chair.setModelId(modelItem.getModelId().toString());
-        InventoryScreen.extractEntityInInventoryFollowsMouse(
+        extractEntityInInventoryFollowsMouse(
                 graphics,
                 posX - 18,
                 posY - 30,

@@ -25,10 +25,18 @@ public final class InitItems {
 
     // 生物蛋
     public static final RegistryObject<Item> MAID_SPAWN_EGG = register("maid_spawn_egg", id -> new SpawnEggItem(
+//#if MC<260400
             new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).spawnEgg(EntityMaid.TYPE))
+//#else
+            new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).spawns(EntityMaid.TYPE))
+//#endif
     );
     public static final RegistryObject<Item> FAIRY_SPAWN_EGG = register("fairy_spawn_egg", id -> new SpawnEggItem(
+//#if MC<260400
             new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).spawnEgg(EntityFairy.TYPE))
+//#else
+            new Item.Properties().setId(ResourceKey.create(Registries.ITEM, id)).spawns(EntityFairy.TYPE))
+//#endif
     );
 
     // 女仆背包

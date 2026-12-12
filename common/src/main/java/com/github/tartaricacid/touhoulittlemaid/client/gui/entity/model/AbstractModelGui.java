@@ -19,14 +19,14 @@ import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.CharacterEvent;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.texture.AbstractTexture;
+//#if MC<260400
 import net.minecraft.client.renderer.texture.SimpleTexture;
+//#endif
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.network.chat.Style;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import org.apache.commons.lang3.StringUtils;
 import org.jspecify.annotations.NonNull;
@@ -44,7 +44,9 @@ public abstract class AbstractModelGui<T extends LivingEntity, E extends IModelI
     private static final Identifier SIDE = IdentifierUtil.modLoc("textures/gui/skin_select_side.png");
     private static final Identifier EMPTY_ICON = IdentifierUtil.modLoc("textures/gui/empty_model_pack_icon.png");
 
+//#if MC<260400
     private static final SimpleTexture EMPTY_ICON_TEXTURE = new SimpleTexture(EMPTY_ICON);
+//#endif
 
     // 模型网格布局：每页 11 列 x 5 行，共 55 个
     private static final int GRID_COLUMNS = 11;
@@ -72,9 +74,9 @@ public abstract class AbstractModelGui<T extends LivingEntity, E extends IModelI
         this.modelPackList = listPack;
         this.guiNumber = new SkinGuiNumber<>(modelPackList);
 
-        setPageIndex(Mth.clamp(getPageIndex(), 0, guiNumber.getPageSize() - 1));
-        setPackIndex(Mth.clamp(getPackIndex(), 0, guiNumber.getPackSize() - 1));
-        setRowIndex(Mth.clamp(getRowIndex(), 0, guiNumber.getRowSize(getPackIndex())));
+        setPageIndex(Math.clamp(getPageIndex(), 0, guiNumber.getPageSize() - 1));
+        setPackIndex(Math.clamp(getPackIndex(), 0, guiNumber.getPackSize() - 1));
+        setRowIndex(Math.clamp(getRowIndex(), 0, guiNumber.getRowSize(getPackIndex())));
 
         // 初始化所有模型列表（仅初始化一次）
         this.allModelsList = Lists.newArrayList();
@@ -205,7 +207,7 @@ public abstract class AbstractModelGui<T extends LivingEntity, E extends IModelI
     private void addScrollButton(int startX, int startY) {
         TouhouImageButton upButton = new TouhouImageButton(startX - 256 / 2 + 253, startY - 73, 14,
                 10, 24, 15, 10, SIDE, b -> {
-            int row = Mth.clamp(getRowIndex() - 1, 0, getDisplayRowSize());
+            int row = Math.clamp(getRowIndex() - 1, 0, getDisplayRowSize());
             if (row != getRowIndex()) {
                 setRowIndex(row);
                 this.init();
@@ -213,7 +215,7 @@ public abstract class AbstractModelGui<T extends LivingEntity, E extends IModelI
         });
         Button downButton = new TouhouImageButton(startX - 256 / 2 + 253, startY - 73 + 156, 14,
                 10, 38, 15, 10, SIDE, b -> {
-            int row = Mth.clamp(getRowIndex() + 1, 0, getDisplayRowSize());
+            int row = Math.clamp(getRowIndex() + 1, 0, getDisplayRowSize());
             if (row != getRowIndex()) {
                 setRowIndex(row);
                 this.init();
@@ -236,13 +238,13 @@ public abstract class AbstractModelGui<T extends LivingEntity, E extends IModelI
     private void addPageButton(int startX, int startY) {
         Button prePage = Button.builder(Component.literal("<"), b -> {
             setRowIndex(0);
-            setPageIndex(Mth.clamp(getPageIndex() - 1, 0, guiNumber.getPageSize() - 1));
+            setPageIndex(Math.clamp(getPageIndex() - 1, 0, guiNumber.getPageSize() - 1));
             setPackIndex(guiNumber.tabToPackIndex(0, getPageIndex()));
             this.init();
         }).pos(startX - 119, startY - 101).size(20, 20).build();
         Button nextPage = Button.builder(Component.literal(">"), b -> {
             setRowIndex(0);
-            setPageIndex(Mth.clamp(getPageIndex() + 1, 0, guiNumber.getPageSize() - 1));
+            setPageIndex(Math.clamp(getPageIndex() + 1, 0, guiNumber.getPageSize() - 1));
             setPackIndex(guiNumber.tabToPackIndex(0, getPageIndex()));
             this.init();
         }).pos(startX + 99, startY - 101).size(20, 20).build();
@@ -305,8 +307,19 @@ public abstract class AbstractModelGui<T extends LivingEntity, E extends IModelI
     }
 
     @Override
+//#if MC<260400
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+//#else
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTicks = graphics.partialTicks();
+//#endif
+//#if MC<260400
         super.extractRenderState(graphics, mouseX, mouseY, partialTicks);
+//#else
+        super.extractRenderState(graphics);
+//#endif
         // 中心点
         int middleX = this.width / 2 + 50;
         int middleY = this.height / 2;
@@ -336,7 +349,11 @@ public abstract class AbstractModelGui<T extends LivingEntity, E extends IModelI
 
     private void drawButton(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
         for (Renderable button : this.renderables) {
+//#if MC<260400
             button.extractRenderState(graphics, mouseX, mouseY, partialTicks);
+//#else
+            button.extractRenderState(graphics);
+//#endif
         }
     }
 
@@ -358,26 +375,41 @@ public abstract class AbstractModelGui<T extends LivingEntity, E extends IModelI
         for (int index = 0; index < size; index++) {
             CustomModelPack<E> pack = modelPackList.get(guiNumber.tabToPackIndex(index, getPageIndex()));
             Identifier icon = pack.getIcon();
-            if (icon != null) {
-                AbstractTexture iconTexture = Minecraft.getInstance().getTextureManager().getTexture(icon);
-                if (EMPTY_ICON_TEXTURE.equals(iconTexture)) {
-                    icon = EMPTY_ICON;
-                }
-                if (pack.getIconAnimation() == CustomModelPack.AnimationState.UNCHECK) {
-                    checkIconAnimation(pack, icon);
-                }
-                if (pack.getIconAnimation() == CustomModelPack.AnimationState.FALSE) {
-                    GuiTools.guiBlit(graphics, icon, middleX - 92 + 28 * index, middleY - 98,
-                            0, 0, 16, 16, 16, 16);
-                } else {
-                    int time = getTickTime() / pack.getIconDelay();
-                    int iconIndex = time % pack.getIconAspectRatio();
-                    GuiTools.guiBlit(graphics, icon, middleX - 92 + 28 * index, middleY - 98,
-                            0, iconIndex * 16, 16,
-                            16, 16, 16 * pack.getIconAspectRatio());
-                }
+            if (icon == null) {
+                continue;
+            }
+
+            int x = middleX - 92 + 28 * index;
+            int y = middleY - 98;
+            if (isMissingPackIcon(icon)) {
+                GuiTools.guiBlit(graphics, EMPTY_ICON, x, y, 0, 0, 16, 16, 16, 16);
+                continue;
+            }
+            if (pack.getIconAnimation() == CustomModelPack.AnimationState.UNCHECK) {
+                checkIconAnimation(pack, icon);
+            }
+            if (pack.getIconAnimation() == CustomModelPack.AnimationState.FALSE) {
+                GuiTools.guiBlit(graphics, icon, x, y, 0, 0, 16, 16, 16, 16);
+            } else {
+                int time = getTickTime() / pack.getIconDelay();
+                int iconIndex = time % pack.getIconAspectRatio();
+                GuiTools.guiBlit(graphics, icon, x, y, 0, iconIndex * 16, 16, 16, 16, 16 * pack.getIconAspectRatio());
             }
         }
+    }
+
+    private static boolean isMissingPackIcon(Identifier icon) {
+        Minecraft client = Minecraft.getInstance();
+        var iconTexture = client.getTextureManager().getTexture(icon);
+        //#if MC<260400
+        return EMPTY_ICON_TEXTURE.equals(iconTexture);
+        //#else
+        if (iconTexture instanceof SizeTexture texture) {
+            return texture.isMissing();
+        }
+        // 模型包中缺少文件时，资源包仍可提供同路径的图标。
+        return client.getResourceManager().getResource(icon).isEmpty();
+        //#endif
     }
 
     private int getTickTime() {
@@ -385,8 +417,8 @@ public abstract class AbstractModelGui<T extends LivingEntity, E extends IModelI
     }
 
     private void checkIconAnimation(CustomModelPack<E> pack, Identifier icon) {
-        AbstractTexture iconText = net.minecraft.client.Minecraft.getInstance().getTextureManager().getTexture(icon);
-        if (iconText instanceof SizeTexture sizeTexture) {
+        var iconTexture = Minecraft.getInstance().getTextureManager().getTexture(icon);
+        if (iconTexture instanceof SizeTexture sizeTexture) {
             int width = sizeTexture.getWidth();
             int height = sizeTexture.getHeight();
             if (width >= height) {
@@ -440,7 +472,11 @@ public abstract class AbstractModelGui<T extends LivingEntity, E extends IModelI
         List<FormattedText> packSplitName = font.getSplitter().splitLines(packName, (middleX - 256 / 2) - 20, Style.EMPTY);
         for (FormattedText properties : packSplitName) {
             offsetY += 10;
+//#if MC<260400
             graphics.centeredText(font, properties.getString(), sideMiddleX, middleY + offsetY, 0xFFffffff);
+//#else
+            graphics.centeredText(font, properties.getString(Integer.MAX_VALUE), sideMiddleX, middleY + offsetY, 0xFFffffff);
+//#endif
         }
 
         // 如果描述不为空，逐行绘制描述
@@ -448,7 +484,11 @@ public abstract class AbstractModelGui<T extends LivingEntity, E extends IModelI
             List<FormattedText> split = font.getSplitter().splitLines(str, (middleX - 256 / 2) - 20, Style.EMPTY);
             for (FormattedText properties : split) {
                 offsetY += 10;
+//#if MC<260400
                 graphics.centeredText(font, properties.getString(), sideMiddleX, middleY + offsetY, 0xFF777777);
+//#else
+                graphics.centeredText(font, properties.getString(Integer.MAX_VALUE), sideMiddleX, middleY + offsetY, 0xFF777777);
+//#endif
             }
         }
 
@@ -537,7 +577,7 @@ public abstract class AbstractModelGui<T extends LivingEntity, E extends IModelI
             if (deltaY < 0) {
                 index = -1;
             }
-            int row = Mth.clamp(getRowIndex() - index, 0, getDisplayRowSize());
+            int row = Math.clamp(getRowIndex() - index, 0, getDisplayRowSize());
             if (row != getRowIndex()) {
                 setRowIndex(row);
                 this.init();
@@ -610,8 +650,8 @@ public abstract class AbstractModelGui<T extends LivingEntity, E extends IModelI
             if (dragRange <= 0) {
                 return true;
             }
-            double progress = Mth.clamp((event.y() - scrollTop - thumbHeight / 2.0) / dragRange, 0.0, 1.0);
-            int newRow = Mth.clamp((int) Math.round(progress * totalRows), 0, totalRows);
+            double progress = Math.clamp((event.y() - scrollTop - thumbHeight / 2.0) / dragRange, 0.0, 1.0);
+            int newRow = Math.clamp((int) Math.round(progress * totalRows), 0, totalRows);
             if (newRow != getRowIndex()) {
                 setRowIndex(newRow);
                 this.init();
@@ -757,7 +797,7 @@ public abstract class AbstractModelGui<T extends LivingEntity, E extends IModelI
             if (maxScroll == 0) {
                 return 0;
             }
-            return Mth.clamp((float) (getRowIndex() * (1.0 / maxScroll)), 0, 1);
+            return Math.clamp((float) (getRowIndex() * (1.0 / maxScroll)), 0, 1);
         } else {
             return guiNumber.getCurrentScroll(getPackIndex(), getRowIndex());
         }

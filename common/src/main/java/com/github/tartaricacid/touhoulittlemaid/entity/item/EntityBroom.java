@@ -316,7 +316,11 @@ public class EntityBroom extends AbstractEntityFromItem implements OwnableEntity
 
     @Override
     protected SoundEvent getHitSound() {
+//#if MC<260400
         return SoundEvents.WOOL_BREAK;
+//#else
+        return SoundEvents.WOOL.breakSound().orElseThrow().value();
+//#endif
     }
 
     @Override
@@ -335,7 +339,11 @@ public class EntityBroom extends AbstractEntityFromItem implements OwnableEntity
     }
 
     @Override
+//#if MC<260400
     protected void checkFallDamage(double pY, boolean pOnGround, BlockState pState, BlockPos pPos) {
+//#else
+    protected void checkFallDamage(boolean pOnGround, BlockState pState, BlockPos pPos) {
+//#endif
         this.resetFallDistance();
     }
 

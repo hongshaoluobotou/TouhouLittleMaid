@@ -8,7 +8,11 @@ import com.github.tartaricacid.touhoulittlemaid.util.migrate.ScreenUtil;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.MouseButtonEvent;
+//#if MC<260400
 import net.minecraft.client.renderer.RenderPipelines;
+//#else
+import net.minecraft.client.gui.GuiPipeline;
+//#endif
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.network.chat.Component;
@@ -44,9 +48,21 @@ public class BeaconEffectButton extends TouhouStateSwitchButton {
     }
 
     @Override
+//#if MC<260400
     public void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+//#else
+    public void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+//#endif
+//#if MC<260400
         super.extractWidgetRenderState(graphics, mouseX, mouseY, partialTicks);
+//#else
+        super.extractWidgetRenderState(graphics);
+//#endif
+//#if MC<260400
         graphics.blitSprite(RenderPipelines.GUI_TEXTURED, this.sprite, this.getX() + 2, this.getY() + 2, 18, 18);
+//#else
+        graphics.blitSprite(GuiPipeline.TEXTURED, this.sprite, this.getX() + 2, this.getY() + 2, 18, 18);
+//#endif
     }
 
     public void renderToolTip(GuiGraphicsExtractor graphics, Screen screen, int pMouseX, int pMouseY) {

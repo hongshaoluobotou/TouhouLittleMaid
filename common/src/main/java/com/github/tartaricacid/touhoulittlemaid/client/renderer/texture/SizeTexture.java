@@ -1,5 +1,6 @@
 package com.github.tartaricacid.touhoulittlemaid.client.renderer.texture;
 
+//#if MC<260400
 import net.minecraft.client.renderer.texture.ReloadableTexture;
 import net.minecraft.resources.Identifier;
 
@@ -8,24 +9,27 @@ public abstract class SizeTexture extends ReloadableTexture {
         super(resourceId);
     }
 
-    /**
-     * 获取材质宽度
-     *
-     * @return 宽度（像素）
-     */
-    abstract public int getWidth();
+    public abstract int getWidth();
 
-    /**
-     * 获取材质高度
-     *
-     * @return 高度（像素）
-     */
-    abstract public int getHeight();
+    public abstract int getHeight();
 
-    /**
-     * 给定路径的文件是否存在
-     *
-     * @return 存在与否
-     */
-    abstract public boolean isExist();
+    /** 检查模型包内的纹理文件是否存在。 */
+    public boolean exists() {
+        return isExist();
+    }
+
+    /** @deprecated 保留旧扩展的实现入口，调用方请使用 {@link #exists()}。 */
+    @Deprecated
+    public abstract boolean isExist();
 }
+//#else
+import net.minecraft.client.renderer.texture.TextureHandle;
+
+public interface SizeTexture extends TextureHandle {
+    boolean isMissing();
+
+    int getWidth();
+
+    int getHeight();
+}
+//#endif

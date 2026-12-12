@@ -57,8 +57,16 @@ public class WirelessIOContainerGui extends AbstractContainerScreen<WirelessIOCo
     }
 
     @Override
+//#if MC<260400
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+//#else
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+//#endif
+//#if MC<260400
         super.extractBackground(graphics, mouseX, mouseY, a);
+//#else
+        super.extractBackground(graphics);
+//#endif
         GuiTools.guiBlit(graphics, MAIN, leftPos, topPos, 0, 0, imageWidth, imageHeight);
         if (isBlacklist) {
             GuiTools.guiBlit(graphics, MAIN, leftPos + 61, topPos + 15, 0, 166, 54, 55);
@@ -66,6 +74,10 @@ public class WirelessIOContainerGui extends AbstractContainerScreen<WirelessIOCo
     }
 
     @Override
+//#if MC<260400
     protected void extractLabels(GuiGraphicsExtractor graphics, int x, int y) {
+//#else
+    protected void extractLabels(GuiGraphicsExtractor graphics) {
+//#endif
     }
 }

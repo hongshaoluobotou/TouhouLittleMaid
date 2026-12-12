@@ -19,14 +19,18 @@ public class SideButton extends Button {
     }
 
     @Override
+//#if MC<260400
     public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float pPartialTick) {
+//#else
+    public void extractContents(GuiGraphicsExtractor graphics) {
+//#endif
         graphics.fillGradient(this.getX(), this.getY(), this.getX() + this.width,
                 this.getY() + this.height, 0xbf_090909, 0xbf_090909);
         if (isSelect) {
             graphics.fillGradient(this.getX(), this.getY(), this.getX() + 2,
                     this.getY() + this.height, 0xff_55ff55, 0xff_55ff55);
         }
-        if (this.isHoveredOrFocused() || isSelect) {
+        if ((this.isHovered() || this.isFocused()) || isSelect) {
             graphics.fillGradient(this.getX(), this.getY(), this.getX() + this.width,
                     this.getY() + this.height, 0x2f_F3EFE0, 0x2f_F3EFE0);
         }

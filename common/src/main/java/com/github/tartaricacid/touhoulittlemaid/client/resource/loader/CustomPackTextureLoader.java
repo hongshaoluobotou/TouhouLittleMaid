@@ -21,8 +21,12 @@ final class CustomPackTextureLoader {
     static void register(ResourceAccessor accessor, Identifier texturePath) {
         if (!TMP_REGISTER_TEXTURE.contains(texturePath)) {
             CustomPackTexture texture = new CustomPackTexture(accessor, texturePath);
-            if (texture.isExist()) {
+            if (texture.exists()) {
+                //#if MC<260400
                 Minecraft.getInstance().getTextureManager().registerAndLoad(texturePath, texture);
+                //#else
+                Minecraft.getInstance().getTextureManager().registerProvider(texturePath, texture);
+                //#endif
                 TMP_REGISTER_TEXTURE.add(texturePath);
             }
         }

@@ -21,6 +21,9 @@ import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.*;
 import net.minecraft.world.level.block.*;
+//#if MC>=260400
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+//#endif
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.entity.BlockEntityTicker;
 import net.minecraft.world.level.block.entity.BlockEntityType;
@@ -45,7 +48,13 @@ public class BlockMaidBeacon extends BaseEntityBlock {
     public BlockMaidBeacon(Identifier id) {
         super(BlockBehaviour.Properties.of()
                 .setId(ResourceKey.create(Registries.BLOCK, id))
-                .sound(SoundType.WOOD)
+                .sound(
+                        //#if MC<260400
+                        SoundType.WOOD
+                        //#else
+                        BlockSoundSets.WOOD
+                        //#endif
+                )
                 .strength(2, 2)
                 .noOcclusion()
                 .pushReaction(PushReaction.IMMOVEABLE)

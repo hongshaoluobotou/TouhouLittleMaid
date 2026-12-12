@@ -27,7 +27,11 @@ public abstract class BlockEntityBase extends BlockEntity {
     }
 
     @Override
+//#if MC<260400
     public CompoundTag getUpdateTag(HolderLookup.Provider registries) {
+//#else
+    public CompoundTag getUpdateTag(net.minecraft.core.HolderGetter.Provider registries) {
+//#endif
         return this.saveCustomOnly(registries);
     }
 

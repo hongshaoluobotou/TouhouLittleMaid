@@ -25,8 +25,16 @@ public class DefaultMaidTaskConfigGui extends MaidTaskConfigGui<TaskConfigContai
     }
 
     @Override
+//#if MC<260400
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+//#else
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+//#endif
+//#if MC<260400
         super.extractBackground(graphics, mouseX, mouseY, a);
+//#else
+        super.extractBackground(graphics);
+//#endif
         GuiTools.guiBlit(graphics,BG, leftPos + 80, topPos + 28, 0, 0, imageWidth, 137);
     }
 

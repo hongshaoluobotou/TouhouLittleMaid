@@ -22,6 +22,9 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.*;
+//#if MC>=260400
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+//#endif
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -41,7 +44,13 @@ public class BlockModelSwitcher extends BaseEntityBlock {
     public BlockModelSwitcher(Identifier id) {
         super(BlockBehaviour.Properties.of()
                 .setId(ResourceKey.create(Registries.BLOCK, id))
-                .sound(SoundType.STONE)
+                .sound(
+                        //#if MC<260400
+                        SoundType.STONE
+                        //#else
+                        BlockSoundSets.STONE
+                        //#endif
+                )
                 .strength(50.0F, 1200.0F));
         this.registerDefaultState(this.stateDefinition.any()
                 .setValue(FACING, Direction.NORTH));

@@ -10,5 +10,9 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
  */
 @FunctionalInterface
 public interface IHudLayer {
+//#if MC<260400
     void render(GuiGraphicsExtractor guiGraphics, DeltaTracker deltaTracker);
+//#else
+    void render(GuiGraphicsExtractor guiGraphics);
+//#endif
 }

@@ -189,7 +189,11 @@ public class MaidItemManager {
                 Block.popResource(level, pos, remindItemStack);
             }
         });
+//#if MC<260400
         state.spawnAfterBreak(serverLevel, pos, tool, true);
+//#else
+        state.spawnAfterBreak(serverLevel, pos, tool, true, maid);
+//#endif
     }
 
     /**

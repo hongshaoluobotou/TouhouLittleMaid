@@ -49,8 +49,16 @@ public class BaubleContainerScreen extends AbstractMaidContainerGui<BaubleContai
     }
 
     @Override
+//#if MC<260400
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float pPartialTick) {
+//#else
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+//#endif
+//#if MC<260400
         super.extractBackground(graphics, mouseX, mouseY, pPartialTick);
+//#else
+        super.extractBackground(graphics);
+//#endif
         GuiTools.guiBlit(graphics, BAUBLE_BG, leftPos + 85, topPos + 36, 0, 0, 165, 128);
 
         // 0 级和 1 级：只有前两层

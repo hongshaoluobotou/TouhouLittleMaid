@@ -19,7 +19,11 @@ public class ShowPowerOverlay implements IHudLayer {
     private static ItemStack POWER_POINT;
 
     @Override
+//#if MC<260400
     public void render(GuiGraphicsExtractor guiGraphics, DeltaTracker deltaTracker) {
+//#else
+    public void render(GuiGraphicsExtractor guiGraphics) {
+//#endif
         Minecraft minecraft = Minecraft.getInstance();
         Player player = minecraft.player;
         if (player == null || ScreenUtil.isHideGui()) {

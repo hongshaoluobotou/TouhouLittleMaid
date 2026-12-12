@@ -15,7 +15,6 @@ import net.minecraft.core.Holder;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.behavior.BehaviorControl;
@@ -137,8 +136,8 @@ public class TaskTridentAttack implements IRangedAttackTask {
 
         // 依据距离调整三叉戟速度和不准确度
         float distance = shooter.distanceTo(target);
-        float velocity = Mth.clamp(distance / 10f, 1.6f, 3.2f);
-        float inaccuracy = 1 - Mth.clamp(distance / 100f, 0, 0.9f);
+        float velocity = Math.clamp(distance / 10f, 1.6f, 3.2f);
+        float inaccuracy = 1 - Math.clamp(distance / 100f, 0, 0.9f);
 
         // 射出的三叉戟忽略重力，从而能让女仆百发百中
         thrownTrident.setNoGravity(true);

@@ -50,12 +50,20 @@ public final class STTChatHandler {
         }
         MaidKeyMappings.STT_CHAT_KEY.consumeClick();
         if (action == InputConstants.PRESS) {
+//#if MC<260400
             Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(InitSounds.RECORDING_START.get(), 1f));
+//#else
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(net.minecraft.core.Holder.direct(InitSounds.RECORDING_START.get())));
+//#endif
             getNearestMaid(player, STTChatHandler::sttStart, true);
             return;
         }
         if (action == InputConstants.RELEASE) {
+//#if MC<260400
             Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(InitSounds.RECORDING_END.get(), 1f));
+//#else
+            Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(net.minecraft.core.Holder.direct(InitSounds.RECORDING_END.get())));
+//#endif
             getNearestMaid(player, STTChatHandler::sttStop, false);
         }
     }

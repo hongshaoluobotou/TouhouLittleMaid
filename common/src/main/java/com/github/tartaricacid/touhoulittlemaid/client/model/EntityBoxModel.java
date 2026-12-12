@@ -5,7 +5,6 @@ import com.github.tartaricacid.simplebedrockmodel.client.bedrock.model.BedrockPa
 import com.github.tartaricacid.touhoulittlemaid.client.model.bedrock.SimpleBedrockEntityModel;
 import com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.state.EntityBoxRenderState;
 import com.github.tartaricacid.touhoulittlemaid.entity.item.EntityBox;
-import net.minecraft.util.Mth;
 
 import java.io.InputStream;
 
@@ -42,7 +41,7 @@ public class EntityBoxModel extends SimpleBedrockEntityModel<EntityBoxRenderStat
             z2.zRot = 0;
         } else {
             long timeStamp = System.currentTimeMillis() - state.thirdStageTimeStamp;
-            float progress = Mth.clamp((float) timeStamp / 50f, 0.0f, 60f);
+            float progress = Math.clamp((float) timeStamp / 50f, 0.0f, 60f);
             top.visible = false;
             x1.xRot = 0.023998277f * progress;
             x2.xRot = -0.023998277f * progress;

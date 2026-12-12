@@ -37,7 +37,11 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
+//#if MC<260400
 import net.minecraft.world.level.block.SoundType;
+//#else
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+//#endif
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -58,7 +62,13 @@ public class BlockAltar extends Block implements EntityBlock {
     public BlockAltar(Identifier id) {
         super(BlockBehaviour.Properties.of()
                 .setId(ResourceKey.create(Registries.BLOCK, id))
-                .sound(SoundType.STONE)
+                .sound(
+                        //#if MC<260400
+                        SoundType.STONE
+                        //#else
+                        BlockSoundSets.STONE
+                        //#endif
+                )
                 .strength(2, 2)
                 .noOcclusion());
     }

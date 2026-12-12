@@ -68,7 +68,11 @@ public class EntityExtinguishingAgent extends Entity {
             this.spawnCloudParticle();
         }
         float pitch = 2.0f - (1.8f / MAX_AGE) * tickCount;
+//#if MC<260400
         this.playSound(SoundEvents.WOOL_PLACE, pitch, 0.1f);
+//#else
+        this.playSound(SoundEvents.WOOL.placeSound().orElseThrow().value(), pitch, 0.1f);
+//#endif
     }
 
     @Override

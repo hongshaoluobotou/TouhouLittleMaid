@@ -76,7 +76,13 @@ public class ParticleSpawner {
                                       double particleSpeed, int count, int particleLifeTime, boolean absPos, RandomSource random)
             throws CommandSyntaxException, ExecutionException {
         ParticleOptions particleOptions = PARTICLE_OPTIONS_CACHE.get(id, () ->
+//#if MC<260400
                 ParticleArgument.readParticle(new StringReader(id), entity.level().registryAccess()));
+//#else
+                ParticleArgument.INSTANCE.parse(new StringReader(id), new net.minecraft.commands.ParseContext.Simple(
+                        net.minecraft.server.permissions.PermissionSet.NO_PERMISSIONS, entity.level().registryAccess(),
+                        entity.level().enabledFeatures(), net.minecraft.commands.arguments.ValidationWrapper.Provider.IMMEDIATE)));
+//#endif
         if (particleOptions == null) {
             return;
         }

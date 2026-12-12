@@ -43,8 +43,16 @@ public class BigBackpackContainerScreen extends AbstractMaidContainerGui<BigBack
     }
 
     @Override
+//#if MC<260400
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float pPartialTick) {
+//#else
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+//#endif
+//#if MC<260400
         super.extractBackground(graphics, mouseX, mouseY, pPartialTick);
+//#else
+        super.extractBackground(graphics);
+//#endif
         GuiTools.guiBlit(graphics,BACKPACK, leftPos + 85, topPos + 36, 0, 0, 165, 128);
     }
 }

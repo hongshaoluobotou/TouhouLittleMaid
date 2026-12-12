@@ -43,7 +43,11 @@ public class ScheduleButton<T extends AbstractMaidContainer> extends Button {
     }
 
     @Override
+//#if MC<260400
     public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+//#else
+    public void extractContents(GuiGraphicsExtractor graphics) {
+//#endif
         GuiTools.guiBlit(graphics, BUTTON, this.getX(), this.getY(), 82, 43 + 14 * mode.ordinal(), this.width, this.height);
     }
 

@@ -1,11 +1,25 @@
 // 多加载器工程的公共配置
 //
 // 目录结构：
-//   common/    两端共享的源码与资源（通过 srcDir 引入到各加载器模块）
-//   neoforge/  NeoForge 入口与实现
-//   fabric/    Fabric 入口与实现
+//   common/        两端共享的源码与资源
+//   neoforge-26.3/ + fabric-26.3/ 平台源码
+//   neoforge-26.4/ + fabric-26.4/ 复用平台源码的 26.4 构建目标
 //
 // 各加载器模块自行应用对应的开发插件（ModDevGradle / Fabric Loom）。
+
+plugins {
+    // 两个 NeoForge 模块共用同一个 IdeaExtPlugin，避免 IDEA 同步时重复注册根项目的 settings。
+    id 'net.neoforged.moddev' version "${moddev_version}" apply false
+    id 'com.replaymod.preprocess' version 'dc13fe6d5bd71a5eccbf895aa332c73f58e32e50' apply false
+}
+
+ext.preprocessTaskType = com.replaymod.gradle.preprocess.PreprocessTask
+
+// JBR 支持增强热重载，其他 JDK 可忽略该选项。
+ext.devRunJvmArgs = [
+        '-XX:+IgnoreUnrecognizedVMOptions',
+        '-XX:+AllowEnhancedClassRedefinition'
+]
 
 allprojects {
     group = mod_group_id

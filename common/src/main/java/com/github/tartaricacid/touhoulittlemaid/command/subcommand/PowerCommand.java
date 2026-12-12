@@ -8,8 +8,6 @@ import com.github.tartaricacid.touhoulittlemaid.data.PowerAttachment;
 import com.github.tartaricacid.touhoulittlemaid.init.InitDataAttachment;
 import com.github.tartaricacid.touhoulittlemaid.network.message.SyncDataPackage;
 import com.mojang.brigadier.Command;
-import com.mojang.brigadier.arguments.FloatArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -24,6 +22,16 @@ import net.minecraft.world.entity.player.Player;
 
 import java.util.Collection;
 
+//#if MC<260400
+import static com.mojang.brigadier.arguments.FloatArgumentType.floatArg;
+import static com.mojang.brigadier.arguments.FloatArgumentType.getFloat;
+import static com.mojang.brigadier.arguments.StringArgumentType.word;
+//#else
+import static net.minecraft.commands.arguments.FloatArgument.floatArg;
+import static net.minecraft.commands.arguments.FloatArgument.getFloat;
+import static net.minecraft.commands.arguments.StringArgument.word;
+//#endif
+
 public final class PowerCommand {
     private static final String POWER_NAME = "power";
     private static final String GET_NAME = "get";
@@ -34,9 +42,9 @@ public final class PowerCommand {
     public static LiteralArgumentBuilder<CommandSourceStack> get() {
         LiteralArgumentBuilder<CommandSourceStack> pack = Commands.literal(POWER_NAME);
         RequiredArgumentBuilder<CommandSourceStack, EntitySelector> targets = Commands.argument(TARGETS_NAME, EntityArgument.players());
-        RequiredArgumentBuilder<CommandSourceStack, Float> count = Commands.argument(COUNT_NAME, FloatArgumentType.floatArg(0, PowerAttachment.MAX_POWER));
-        RequiredArgumentBuilder<CommandSourceStack, String> handleType = Commands.argument(HANDLE_NAME, StringArgumentType.word())
-                .suggests(HandleTypeArgument::listSuggestions);
+        RequiredArgumentBuilder<CommandSourceStack, Float> count = Commands.argument(COUNT_NAME, floatArg(0, PowerAttachment.MAX_POWER));
+        RequiredArgumentBuilder<CommandSourceStack, String> handleType = Commands.argument(HANDLE_NAME, word())
+                .suggests(HandleTypeArgument.suggestions());
 
         pack.then(Commands.literal(GET_NAME).then(targets.executes(PowerCommand::getPower)));
         pack.then(handleType.then(targets.then(count.executes(PowerCommand::handlePower))));
@@ -45,7 +53,7 @@ public final class PowerCommand {
 
     private static int handlePower(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         Collection<ServerPlayer> players = EntityArgument.getPlayers(context, TARGETS_NAME);
-        float count = FloatArgumentType.getFloat(context, COUNT_NAME);
+        float count = getFloat(context, COUNT_NAME);
         String type = HandleTypeArgument.getType(context, HANDLE_NAME);
         for (ServerPlayer player : players) {
             PowerAttachment powerAttachment = Platform.get().getAttachmentHelper().getData(player, InitDataAttachment.POWER_NUM);

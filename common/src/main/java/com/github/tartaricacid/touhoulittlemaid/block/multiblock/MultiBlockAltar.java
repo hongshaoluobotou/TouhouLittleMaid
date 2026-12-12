@@ -113,6 +113,10 @@ public class MultiBlockAltar implements IMultiBlock {
     }
 
     private StructureTemplate getAltarTemplate(ServerLevel world, Identifier location) {
+//#if MC<260400
         return world.getStructureTemplateManager().getOrCreate(location);
+//#else
+        return world.getStructureTemplateManager().getOrEmpty(location);
+//#endif
     }
 }

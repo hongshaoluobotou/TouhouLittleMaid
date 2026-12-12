@@ -67,6 +67,7 @@ public class TeleportItemParticlePackageProxy {
 
         ItemEntity fromEntity = new ItemEntity(level, fromPos.x, fromPos.y, fromPos.z, message.itemStack());
         ItemEntity toEntity = new ItemEntity(level, toPos.x, toPos.y, toPos.z, ItemStack.EMPTY);
+        toEntity.setId(-1);
 
         EntityRenderState itemState = mc.getEntityRenderDispatcher().extractEntity(fromEntity, 1.0F);
         mc.particleEngine.add(new ItemPickupParticle(level, itemState, toEntity, toPos.subtract(fromPos)));

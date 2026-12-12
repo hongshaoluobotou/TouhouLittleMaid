@@ -10,7 +10,6 @@ import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 
 import java.util.Locale;
@@ -47,7 +46,7 @@ public class NewEntityFairyRenderer extends MobRenderer<EntityFairy, EntityFairy
         if (state.isRick) {
             return TEXTURE_RICK;
         }
-        int index = Mth.clamp(state.fairyTypeOrdinal, 0, TEXTURE.length - 1);
+        int index = Math.clamp(state.fairyTypeOrdinal, 0, TEXTURE.length - 1);
         return TEXTURE[index];
     }
 

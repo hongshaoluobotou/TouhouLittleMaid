@@ -4,9 +4,6 @@ import com.github.tartaricacid.touhoulittlemaid.TouhouLittleMaid;
 import com.github.tartaricacid.touhoulittlemaid.entity.ai.brain.task.MaidStealEdibleMoveBlockTask;
 import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
 import com.mojang.brigadier.Command;
-import com.mojang.brigadier.arguments.BoolArgumentType;
-import com.mojang.brigadier.arguments.IntegerArgumentType;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -25,6 +22,22 @@ import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.CropBlock;
 import net.minecraft.world.level.block.FarmlandBlock;
 import org.apache.commons.lang3.StringUtils;
+
+//#if MC<260400
+import static com.mojang.brigadier.arguments.BoolArgumentType.bool;
+import static com.mojang.brigadier.arguments.BoolArgumentType.getBool;
+import static com.mojang.brigadier.arguments.IntegerArgumentType.getInteger;
+import static com.mojang.brigadier.arguments.IntegerArgumentType.integer;
+import static com.mojang.brigadier.arguments.StringArgumentType.getString;
+import static com.mojang.brigadier.arguments.StringArgumentType.string;
+//#else
+import static net.minecraft.commands.arguments.BooleanArgument.bool;
+import static net.minecraft.commands.arguments.BooleanArgument.getBool;
+import static net.minecraft.commands.arguments.IntegerArgument.getInteger;
+import static net.minecraft.commands.arguments.IntegerArgument.integer;
+import static net.minecraft.commands.arguments.StringArgument.getString;
+import static net.minecraft.commands.arguments.StringArgument.string;
+//#endif
 
 @VisibleForDebug
 public final class MaidDebugCommand {
@@ -47,30 +60,30 @@ public final class MaidDebugCommand {
 
         // 开启调试渲染功能
         LiteralArgumentBuilder<CommandSourceStack> enable = Commands.literal(ENABLE);
-        RequiredArgumentBuilder<CommandSourceStack, Boolean> value = Commands.argument(VALUE, BoolArgumentType.bool());
+        RequiredArgumentBuilder<CommandSourceStack, Boolean> value = Commands.argument(VALUE, bool());
         debug.then(enable.then(value.executes(MaidDebugCommand::enableDebug)));
 
         // 批量生成女仆
         LiteralArgumentBuilder<CommandSourceStack> spawnMaid = Commands.literal(SPAWN_MAID);
-        RequiredArgumentBuilder<CommandSourceStack, String> modelId = Commands.argument(MODEL_ID, StringArgumentType.string());
-        RequiredArgumentBuilder<CommandSourceStack, Integer> count = Commands.argument(COUNT_NAME, IntegerArgumentType.integer(0));
+        RequiredArgumentBuilder<CommandSourceStack, String> modelId = Commands.argument(MODEL_ID, string());
+        RequiredArgumentBuilder<CommandSourceStack, Integer> count = Commands.argument(COUNT_NAME, integer(0));
         debug.then(spawnMaid.then(modelId.then(count.executes(MaidDebugCommand::spawnMaid))));
 
         // 生成大量农田
         LiteralArgumentBuilder<CommandSourceStack> setFarm = Commands.literal(SET_FARM);
-        RequiredArgumentBuilder<CommandSourceStack, Integer> size = Commands.argument(SIZE, IntegerArgumentType.integer());
+        RequiredArgumentBuilder<CommandSourceStack, Integer> size = Commands.argument(SIZE, integer());
         debug.then(setFarm.then(size.executes(MaidDebugCommand::setFarm)));
 
         // 开启女仆偷吃方块调试，主要是减少冷却时间
         LiteralArgumentBuilder<CommandSourceStack> stealEdible = Commands.literal(STEAL_EDIBLE);
-        RequiredArgumentBuilder<CommandSourceStack, Boolean> stealValue = Commands.argument(VALUE, BoolArgumentType.bool());
+        RequiredArgumentBuilder<CommandSourceStack, Boolean> stealValue = Commands.argument(VALUE, bool());
         debug.then(stealEdible.then(stealValue.executes(MaidDebugCommand::stealEdible)));
 
         return debug;
     }
 
     private static int enableDebug(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
-        boolean value = BoolArgumentType.getBool(context, VALUE);
+        boolean value = getBool(context, VALUE);
         ServerPlayer serverPlayer = context.getSource().getPlayerOrException();
         if (value) {
             TouhouLittleMaid.DEBUG = true;
@@ -87,8 +100,8 @@ public final class MaidDebugCommand {
             return Command.SINGLE_SUCCESS;
         }
 
-        String modelId = StringArgumentType.getString(context, MODEL_ID);
-        int count = IntegerArgumentType.getInteger(context, COUNT_NAME);
+        String modelId = getString(context, MODEL_ID);
+        int count = getInteger(context, COUNT_NAME);
         ServerPlayer serverPlayer = context.getSource().getPlayerOrException();
         if (count > 0) {
             for (int i = 0; i < count; i++) {
@@ -116,7 +129,7 @@ public final class MaidDebugCommand {
             return Command.SINGLE_SUCCESS;
         }
 
-        int size = IntegerArgumentType.getInteger(context, SIZE);
+        int size = getInteger(context, SIZE);
         ServerPlayer serverPlayer = context.getSource().getPlayerOrException();
         if (size > 0) {
             BlockPos blockPos = serverPlayer.blockPosition();
@@ -142,7 +155,7 @@ public final class MaidDebugCommand {
     }
 
     private static int stealEdible(CommandContext<CommandSourceStack> context) {
-        MaidStealEdibleMoveBlockTask.DEBUG = BoolArgumentType.getBool(context, VALUE);
+        MaidStealEdibleMoveBlockTask.DEBUG = getBool(context, VALUE);
         return Command.SINGLE_SUCCESS;
     }
 }

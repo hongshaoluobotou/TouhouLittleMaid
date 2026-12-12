@@ -123,7 +123,11 @@ public class BaubleContainer extends MaidMainContainer {
         private final EntityMaid maid;
 
         private BaubleSlot(EntityMaid maid, int index, int xPosition, int yPosition) {
+//#if MC<260400
             super(maid.getMaidBauble(), index, xPosition, yPosition);
+//#else
+            super(maid.getMaidBauble(), index, xPosition, yPosition, Slot.Section.EQUIPMENT);
+//#endif
             this.maid = maid;
         }
 

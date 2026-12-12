@@ -37,9 +37,17 @@ public class MaidConfigContainerGui extends AbstractMaidContainerGui<MaidConfigC
     }
 
     @Override
+//#if MC<260400
     public void extractContents(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+//#else
+    public void extractContents(@NonNull GuiGraphicsExtractor graphics) {
+//#endif
         GuiTools.guiBlit(graphics, ICON, leftPos + 80, topPos + 28, 0, 0, imageWidth, imageHeight);
+//#if MC<260400
         super.extractContents(graphics, mouseX, mouseY, a);
+//#else
+        super.extractContents(graphics);
+//#endif
     }
 
     private void syncConfigData(ConfigData newData) {

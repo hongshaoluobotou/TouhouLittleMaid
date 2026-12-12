@@ -1,0 +1,57 @@
+def target = project.ext.preprocessTarget
+def generatedRoot = layout.buildDirectory.dir('preprocessed/main')
+
+// 26.4 的 runData 输出在 build 下。干净检出时复用已提交的数据，两个版本仅防冻标签改名。
+def sharedData = rootProject.file('common/src/generated/resources')
+def data264 = rootProject.layout.buildDirectory.dir('generated/resources/26.4')
+if (target.mc == 260400) {
+    ext.generatedDataSource = data264.map { dir ->
+        dir.file('data/minecraft/tags/entity_type/immune_to_freezing.json').asFile.isFile() ? dir.asFile : sharedData
+    }
+    tasks.named('processResources').configure {
+        filesMatching('data/minecraft/tags/entity_type/freeze_immune_entity_types.json') {
+            name = 'immune_to_freezing.json'
+        }
+    }
+} else {
+    ext.generatedDataSource = sharedData
+}
+tasks.named('processResources').configure {
+    exclude '.cache/**'
+}
+
+def preprocessJava = tasks.register('preprocessJava', rootProject.preprocessTaskType) {
+    vars.put('MC', target.mc)
+    keywords.put('.java', rootProject.preprocessTaskType.DEFAULT_KEYWORDS)
+    manageImports.set(false)
+    strictExtraMappings.set(true)
+    sourceMappings = rootProject.file('gradle/preprocess/empty-mappings.txt')
+    destinationMappings = sourceMappings
+    mapping = sourceMappings
+    remapClasspath.from(files())
+
+    def sources = ['common', target.sourceLoader]
+    sources.each { source ->
+        entry(
+                files(rootProject.file("${source}/src/main/java")),
+                generatedRoot.get().dir(source).asFile,
+                rootProject.file("${source}/src/main/java${target.overlay}")
+        )
+    }
+}
+
+ext.preprocessedSource = { String source -> generatedRoot.get().dir(source).asFile }
+ext.preprocessedMainSources = { ->
+    // ReplayMod skips files replaced by an overlay. Compile the replacements directly.
+    ['common', target.sourceLoader].collectMany { source ->
+        [preprocessedSource(source), rootProject.file("${source}/src/main/java${target.overlay}")]
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    dependsOn preprocessJava
+}
+
+tasks.matching { it.name == 'sourcesJar' }.configureEach {
+    dependsOn preprocessJava
+}

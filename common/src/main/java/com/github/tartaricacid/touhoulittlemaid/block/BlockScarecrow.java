@@ -16,6 +16,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.*;
+//#if MC>=260400
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+//#endif
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -46,8 +49,20 @@ public class BlockScarecrow extends HorizontalDirectionalBlock {
     public BlockScarecrow(Identifier id) {
         super(BlockBehaviour.Properties.of()
                 .setId(ResourceKey.create(Registries.BLOCK, id))
-                .sound(SoundType.GRASS)
-                .sound(SoundType.GRASS)
+                .sound(
+                        //#if MC<260400
+                        SoundType.GRASS
+                        //#else
+                        BlockSoundSets.GRASS
+                        //#endif
+                )
+                .sound(
+                        //#if MC<260400
+                        SoundType.GRASS
+                        //#else
+                        BlockSoundSets.GRASS
+                        //#endif
+                )
                 .strength(0.2F)
                 .noOcclusion());
         this.registerDefaultState(this.stateDefinition.any()

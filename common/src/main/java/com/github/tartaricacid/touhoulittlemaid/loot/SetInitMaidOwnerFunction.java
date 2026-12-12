@@ -61,4 +61,10 @@ public class SetInitMaidOwnerFunction extends LootItemConditionalFunction {
             return new SetInitMaidOwnerFunction(this.getCondition());
         }
     }
+
+//#if MC>=260400
+    @Override
+    protected void validateCustom(net.minecraft.world.level.storage.loot.ValidationContext context) {
+    }
+//#endif
 }

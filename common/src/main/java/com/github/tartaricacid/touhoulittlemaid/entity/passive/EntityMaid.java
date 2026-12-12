@@ -691,7 +691,7 @@ public class EntityMaid extends MaidManagerHost implements CrossbowAttackMob {
     }
 
     @Override
-    protected boolean canBeABaby() {
+    public boolean canBeABaby() {
         // 没有幼年形态的女仆
         return false;
     }
@@ -960,7 +960,11 @@ public class EntityMaid extends MaidManagerHost implements CrossbowAttackMob {
     }
 
     @Override
+//#if MC<260400
     public float applyItemBlocking(ServerLevel level, DamageSource source, float damage) {
+//#else
+    public java.util.Optional<Float> applyItemBlocking(ServerLevel level, DamageSource source, float damage) {
+//#endif
         return this.combatManager.applyItemBlocking(
                 level, source, damage, super::applyItemBlocking
         );

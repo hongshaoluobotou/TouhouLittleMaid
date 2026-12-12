@@ -3,7 +3,6 @@ package com.github.tartaricacid.touhoulittlemaid.data;
 import com.github.tartaricacid.touhoulittlemaid.config.subconfig.MaidConfig;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.util.Mth;
 import com.github.tartaricacid.touhoulittlemaid.platform.Platform;
 import com.github.tartaricacid.touhoulittlemaid.platform.attachment.IAttachmentType;
 
@@ -40,7 +39,7 @@ public class MaidNumAttachment {
     }
 
     public void set(int num) {
-        this.num = Mth.clamp(num, 0, getMaxNum());
+        this.num = Math.clamp(num, 0, getMaxNum());
     }
 
     public int getMaxNum() {

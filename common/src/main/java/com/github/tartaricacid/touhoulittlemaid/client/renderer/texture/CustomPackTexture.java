@@ -20,6 +20,7 @@ public class CustomPackTexture extends SizeTexture {
     }
 
     @Override
+    @Deprecated
     public boolean isExist() {
         Identifier id = resourceId();
         String path = "assets/%s/%s".formatted(id.getNamespace(), id.getPath());

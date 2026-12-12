@@ -11,7 +11,11 @@ import me.shedaniel.rei.api.common.category.CategoryIdentifier;
 import me.shedaniel.rei.api.common.entry.EntryIngredient;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
+//#if MC<260400
 import net.minecraft.client.renderer.RenderPipelines;
+//#else
+import net.minecraft.client.gui.GuiPipeline;
+//#endif
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
@@ -30,7 +34,11 @@ public class ReiAltarRecipeCategory implements DisplayCategory<ReiAltarRecipeDis
 
     public ReiAltarRecipeCategory() {
         this.icon = (graphics, bounds, mouseX, mouseY, delta) ->
+//#if MC<260400
                 graphics.blit(RenderPipelines.GUI_TEXTURED, ALTAR_ICON, bounds.x, bounds.y, 0, 0, 16, 16, 16, 16);
+//#else
+                graphics.blit(GuiPipeline.TEXTURED, ALTAR_ICON, bounds.x, bounds.y, 0, 0, 16, 16, 16, 16);
+//#endif
     }
 
     @Override

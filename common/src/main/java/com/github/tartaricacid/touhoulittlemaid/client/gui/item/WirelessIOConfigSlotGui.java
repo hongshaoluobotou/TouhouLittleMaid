@@ -92,8 +92,16 @@ public class WirelessIOConfigSlotGui extends Screen {
     }
 
     @Override
+//#if MC<260400
     public void extractBackground(GuiGraphicsExtractor guiGraphics, int mouseX, int mouseY, float partialTicks) {
+//#else
+    public void extractBackground(GuiGraphicsExtractor guiGraphics) {
+//#endif
+//#if MC<260400
         super.extractBackground(guiGraphics, mouseX, mouseY, partialTicks);
+//#else
+        super.extractBackground(guiGraphics);
+//#endif
         GuiTools.guiBlit(guiGraphics, SLOT, leftPos, topPos, 0, 0, imageWidth, imageHeight);
     }
 }

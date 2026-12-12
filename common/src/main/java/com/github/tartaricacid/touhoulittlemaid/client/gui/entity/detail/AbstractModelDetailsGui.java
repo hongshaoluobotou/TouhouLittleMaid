@@ -20,7 +20,6 @@ import net.minecraft.client.renderer.entity.state.LivingEntityRenderState;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
@@ -103,7 +102,11 @@ public abstract class AbstractModelDetailsGui<T extends LivingEntity, E extends 
     }
 
     @Override
+//#if MC<260400
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+//#else
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+//#endif
         if (minecraft == null) {
             return;
         }
@@ -114,7 +117,11 @@ public abstract class AbstractModelDetailsGui<T extends LivingEntity, E extends 
         this.fillGradient(graphics, TOP_STATUS_BAR_SIZE, 0xfe282c34);
         graphics.text(font, getTitle(), 6, 4, 0xffaaaaaa);
         for (Renderable renderable : this.renderables) {
+//#if MC<260400
             renderable.extractRenderState(graphics, mouseX, mouseY, partialTicks);
+//#else
+            renderable.extractRenderState(graphics);
+//#endif
         }
     }
 
@@ -182,7 +189,7 @@ public abstract class AbstractModelDetailsGui<T extends LivingEntity, E extends 
 
     private void changeScaleValue(float amount) {
         float tmp = scale + amount * scale;
-        scale = Mth.clamp(tmp, SCALE_MIN, SCALE_MAX);
+        scale = Math.clamp(tmp, SCALE_MIN, SCALE_MAX);
     }
 
 

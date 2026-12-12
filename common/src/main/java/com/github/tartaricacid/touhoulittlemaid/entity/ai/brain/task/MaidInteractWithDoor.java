@@ -1,13 +1,12 @@
 package com.github.tartaricacid.touhoulittlemaid.entity.ai.brain.task;
 
 import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
+import com.github.tartaricacid.touhoulittlemaid.util.BlockSoundHelper;
 import com.google.common.collect.Sets;
 import com.mojang.datafixers.kinds.OptionalBox;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.GlobalPos;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvent;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -180,9 +179,7 @@ public class MaidInteractWithDoor {
         serverLevel.setBlock(blockPos, blockstate.setValue(FenceGateBlock.OPEN, isOpen), Block.UPDATE_CLIENTS | Block.UPDATE_IMMEDIATE);
         if (blockstate.getBlock() instanceof FenceGateBlock) {
             // 原版围栏门没有公开开关音效，这里用方块自身音效近似
-            SoundEvent openSound = blockstate.getSoundType().getPlaceSound();
-            SoundEvent closeSound = blockstate.getSoundType().getBreakSound();
-            serverLevel.playSound(entity, blockPos, isOpen ? openSound : closeSound, SoundSource.BLOCKS, 1.0F, serverLevel.getRandom().nextFloat() * 0.1F + 0.9F);
+            BlockSoundHelper.playGateSound(serverLevel, blockPos, blockstate, entity, isOpen);
         }
         serverLevel.gameEvent(entity, isOpen ? GameEvent.BLOCK_OPEN : GameEvent.BLOCK_CLOSE, blockPos);
     }

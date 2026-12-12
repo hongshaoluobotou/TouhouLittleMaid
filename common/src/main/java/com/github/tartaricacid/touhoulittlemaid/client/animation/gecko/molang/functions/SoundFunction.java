@@ -5,7 +5,6 @@ import com.github.tartaricacid.touhoulittlemaid.geckolib3.core.molang.function.e
 import com.github.tartaricacid.touhoulittlemaid.molang.runtime.ExecutionContext;
 import com.github.tartaricacid.touhoulittlemaid.molang.runtime.Function;
 import com.github.tartaricacid.touhoulittlemaid.molang.runtime.binding.ValueConversions;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import org.apache.commons.lang3.StringUtils;
 
@@ -109,11 +108,11 @@ public class SoundFunction {
                 // 设置音量和音调
                 if (arguments.size() >= 4) {
                     float volume = arguments.getAsFloat(ctx, 3);
-                    instance.setConfiguredVolume(Mth.clamp(volume, 0.001f, 1000f));
+                    instance.setConfiguredVolume(Math.clamp(volume, 0.001f, 1000f));
                 }
                 if (arguments.size() >= 5) {
                     float pitch = arguments.getAsFloat(ctx, 4);
-                    instance.setPitch(Mth.clamp(pitch, 0.001f, 1000f));
+                    instance.setPitch(Math.clamp(pitch, 0.001f, 1000f));
                 }
 
                 // 如果是 GUI 内，设置为 UI 音效

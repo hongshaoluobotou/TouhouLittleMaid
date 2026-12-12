@@ -32,9 +32,13 @@ public class TTSSiteButton extends Button {
     }
 
     @Override
+//#if MC<260400
     public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+//#else
+    public void extractContents(GuiGraphicsExtractor graphics) {
+//#endif
         graphics.fillGradient(this.getX(), this.getY(), this.getX() + this.width, this.getY() + this.height, 0xbf_090909, 0xbf_090909);
-        if (this.isHoveredOrFocused()) {
+        if ((this.isHovered() || this.isFocused())) {
             graphics.fillGradient(this.getX(), this.getY(), this.getX() + this.width, this.getY() + this.height, 0x2f_F3EFE0, 0x2f_F3EFE0);
         }
 

@@ -123,9 +123,20 @@ public class AIChatSettingsSTTConfigScreen extends AIChatSettingsHubScreen {
     }
 
     @Override
+//#if MC<260400
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+//#else
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
+//#endif
         graphics.fillGradient(0, 0, this.width, this.height, 0xc0101010, 0xc0101010);
+//#if MC<260400
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+//#else
+        super.extractRenderState(graphics);
+//#endif
 
         MutableComponent enable = Component.translatable("config.touhou_little_maid.global_ai.stt_enable");
         graphics.text(this.font, enable, this.enableBtn.getX() + 2, this.enableBtn.getY() - 12, LABEL_COLOR, false);
@@ -153,7 +164,11 @@ public class AIChatSettingsSTTConfigScreen extends AIChatSettingsHubScreen {
 
         graphics.text(this.font, box.getMessage(), x + 2, y - 12, LABEL_COLOR, false);
         graphics.fill(x, y, x + width, y + height, 0xAA111111);
+//#if MC<260400
         box.extractRenderState(graphics, mouseX, mouseY, partialTick);
+//#else
+        box.extractRenderState(graphics);
+//#endif
     }
 
     private String normalizeMicrophone(String current) {

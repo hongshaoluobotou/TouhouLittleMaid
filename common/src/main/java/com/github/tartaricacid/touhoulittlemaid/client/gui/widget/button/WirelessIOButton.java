@@ -22,8 +22,18 @@ public class WirelessIOButton extends TouhouStateSwitchButton {
     }
 
     @Override
+//#if MC<260400
     public void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+//#else
+    public void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+//#endif
+//#if MC<260400
         super.extractWidgetRenderState(graphics, mouseX, mouseY, partialTicks);
+//#else
+        super.extractWidgetRenderState(graphics);
+//#endif
         if (this.isHovered()) {
             this.onTooltip.onTooltip(graphics, mouseX, mouseY);
         }

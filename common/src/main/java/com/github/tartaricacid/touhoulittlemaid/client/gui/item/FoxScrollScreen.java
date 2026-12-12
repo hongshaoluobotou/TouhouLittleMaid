@@ -86,7 +86,11 @@ public class FoxScrollScreen extends Screen {
     }
 
     @Override
+//#if MC<260400
     public void extractRenderState(GuiGraphicsExtractor graphics, int pMouseX, int pMouseY, float pPartialTick) {
+//#else
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+//#endif
         if (this.data.isEmpty()) {
             int x = this.width / 2;
             int y = this.height / 2 - 5;
@@ -94,7 +98,11 @@ public class FoxScrollScreen extends Screen {
             return;
         }
         this.renderMain(graphics);
+//#if MC<260400
         super.extractRenderState(graphics, pMouseX, pMouseY, pPartialTick);
+//#else
+        super.extractRenderState(graphics);
+//#endif
     }
 
     private void renderMain(GuiGraphicsExtractor graphics) {

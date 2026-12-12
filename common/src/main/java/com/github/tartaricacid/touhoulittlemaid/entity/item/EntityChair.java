@@ -17,7 +17,6 @@ import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.*;
@@ -145,7 +144,11 @@ public class EntityChair extends AbstractEntityFromItem implements OwnableEntity
 
     @Override
     protected SoundEvent getHitSound() {
+//#if MC<260400
         return SoundEvents.WOOL_BREAK;
+//#else
+        return SoundEvents.WOOL.breakSound().orElseThrow().value();
+//#endif
     }
 
     @Override
@@ -196,7 +199,7 @@ public class EntityChair extends AbstractEntityFromItem implements OwnableEntity
     }
 
     public void setMountedHeight(float height) {
-        height = Mth.clamp(height, -0.5f, 2.5f);
+        height = Math.clamp(height, -0.5f, 2.5f);
         this.entityData.set(MOUNTED_HEIGHT, height);
     }
 

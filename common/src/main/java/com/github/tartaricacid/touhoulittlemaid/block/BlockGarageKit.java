@@ -36,7 +36,11 @@ import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.EntityBlock;
 import net.minecraft.world.level.block.HorizontalDirectionalBlock;
+//#if MC<260400
 import net.minecraft.world.level.block.SoundType;
+//#else
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+//#endif
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -60,7 +64,13 @@ public class BlockGarageKit extends HorizontalDirectionalBlock implements Entity
     public BlockGarageKit(Identifier id) {
         super(BlockBehaviour.Properties.of()
                 .setId(ResourceKey.create(Registries.BLOCK, id))
-                .sound(SoundType.MUD)
+                .sound(
+                        //#if MC<260400
+                        SoundType.MUD
+                        //#else
+                        BlockSoundSets.MUD
+                        //#endif
+                )
                 .strength(1, 2)
                 .noOcclusion());
         this.registerDefaultState(this.stateDefinition.any()
@@ -156,7 +166,11 @@ public class BlockGarageKit extends HorizontalDirectionalBlock implements Entity
         if (!(be instanceof BlockEntityGarageKit garageKit)) {
             return InteractionResult.PASS;
         }
+//#if MC<260400
         EntityType<?> type = SpawnEggItem.getType(stack);
+//#else
+        EntityType<?> type = net.minecraft.world.item.component.TypedEntityData.getType(stack);
+//#endif
         if (type == null) {
             return InteractionResult.PASS;
         }

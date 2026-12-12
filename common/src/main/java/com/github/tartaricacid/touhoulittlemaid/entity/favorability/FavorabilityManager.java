@@ -11,7 +11,6 @@ import com.github.tartaricacid.touhoulittlemaid.network.message.SpawnParticlePac
 import com.google.common.collect.Maps;
 import com.mojang.serialization.Codec;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.util.Mth;
 import net.minecraft.util.profiling.Profiler;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -237,7 +236,7 @@ public class FavorabilityManager {
         int favorability = maid.getFavorability();
         // 用本地 favorability / result 直接算等级，避免 getLevel() 内部重复读取附件数据
         int levelBefore = getLevel(favorability);
-        int result = Mth.clamp(favorability + addPoint, 0, LEVEL_3_POINT);
+        int result = Math.clamp(favorability + addPoint, 0, LEVEL_3_POINT);
         maid.setFavorability(result);
         int levelAfter = getLevel(result);
 
@@ -280,14 +279,14 @@ public class FavorabilityManager {
         int favorability = maid.getFavorability();
         // 用本地 favorability 直接算等级，避免 getLevel() 内部重复读取附件数据
         int pointByLevel = getPointByLevel(getLevel(favorability));
-        int result = Mth.clamp(favorability - reducePoint, pointByLevel, LEVEL_3_POINT);
+        int result = Math.clamp(favorability - reducePoint, pointByLevel, LEVEL_3_POINT);
         maid.setFavorability(result);
     }
 
     public void reduceWithoutLevel(int reducePoint) {
         int favorability = maid.getFavorability();
         int levelBefore = getLevel(favorability);
-        int result = Mth.clamp(favorability - reducePoint, 0, LEVEL_3_POINT);
+        int result = Math.clamp(favorability - reducePoint, 0, LEVEL_3_POINT);
         maid.setFavorability(result);
         int levelAfter = getLevel(result);
 

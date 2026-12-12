@@ -36,7 +36,11 @@ import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.screens.inventory.AbstractContainerScreen;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+//#if MC<260400
+import static net.minecraft.client.gui.screens.inventory.InventoryScreen.extractEntityInInventoryFollowsMouse;
+//#else
+import static com.github.tartaricacid.touhoulittlemaid.client.InventoryPreview.extractEntityInInventoryFollowsMouse;
+//#endif
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.renderer.Rect2i;
 import net.minecraft.client.resources.language.I18n;
@@ -163,7 +167,14 @@ public abstract class AbstractMaidContainerGui<T extends AbstractMaidContainer> 
 
     @Override
     @SuppressWarnings("all")
+//#if MC<260400
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+//#else
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTicks = graphics.partialTicks();
+//#endif
         // fixme: https://github.com/TartaricAcid/TouhouLittleMaid/issues/416
         // 临时修复，应该采用更好的办法！
         if (this.maid == null) {
@@ -172,7 +183,12 @@ public abstract class AbstractMaidContainerGui<T extends AbstractMaidContainer> 
         this.drawModInfo(graphics);
         // super 内部已依次渲染所有 renderables（按钮）并调用本类的 extractTooltip 覆写，
         // 因此这里无需再重复调用；下方只补充额外的信息层与事件钩子。
+//#if MC<260400
         super.extractRenderState(graphics, mouseX, mouseY, partialTicks);
+//#else
+        super.extractRenderState(graphics);
+        this.extractTooltip(graphics, mouseX, mouseY);
+//#endif
         this.drawEffectInfo(graphics);
         this.drawCurrentTaskText(graphics);
         this.renderAddition(graphics, mouseX, mouseY, partialTicks);
@@ -235,7 +251,14 @@ public abstract class AbstractMaidContainerGui<T extends AbstractMaidContainer> 
     }
 
     @Override
+//#if MC<260400
     public void extractBackground(@NonNull GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+//#else
+    public void extractBackground(@NonNull GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float a = graphics.partialTicks();
+//#endif
         GuiTools.guiBlit(graphics, BG, leftPos, topPos, 0, 0, imageWidth, imageHeight);
         SortButtonScreen.renderBackground(graphics, leftPos + 249, topPos + 166);
         this.drawMaidCharacter(graphics, mouseX, mouseY);
@@ -244,10 +267,16 @@ public abstract class AbstractMaidContainerGui<T extends AbstractMaidContainer> 
         this.drawSideTabGui(graphics, a, mouseX, mouseY);
     }
 
+//#if MC<260400
     @Override
     protected void extractTooltip(GuiGraphicsExtractor graphics, int x, int y) {
+//#else
+    private void extractTooltip(GuiGraphicsExtractor graphics, int x, int y) {
+//#endif
         graphics.pose().pushMatrix();
+//#if MC<260400
         super.extractTooltip(graphics, x, y);
+//#endif
         renderTransTooltip(home, graphics, x, y, "gui.touhou_little_maid.button.home");
         renderTransTooltip(pick, graphics, x, y, "gui.touhou_little_maid.button.pickup");
         renderTransTooltip(ride, graphics, x, y, "gui.touhou_little_maid.button.maid_riding_set");
@@ -274,7 +303,11 @@ public abstract class AbstractMaidContainerGui<T extends AbstractMaidContainer> 
     }
 
     @Override
+//#if MC<260400
     protected void extractLabels(@NonNull GuiGraphicsExtractor graphics, int x, int y) {
+//#else
+    protected void extractLabels(@NonNull GuiGraphicsExtractor graphics) {
+//#endif
         this.drawTaskPageCount(graphics);
     }
 
@@ -316,9 +349,21 @@ public abstract class AbstractMaidContainerGui<T extends AbstractMaidContainer> 
         this.addRenderableWidget(pageUp);
         this.addRenderableWidget(pageDown);
         this.addRenderableWidget(pageClose);
+//#if MC<260400
         pageUp.visible = TASK_LIST_OPEN;
+//#else
+        pageUp.setVisible(TASK_LIST_OPEN);
+//#endif
+//#if MC<260400
         pageDown.visible = TASK_LIST_OPEN;
+//#else
+        pageDown.setVisible(TASK_LIST_OPEN);
+//#endif
+//#if MC<260400
         pageClose.visible = TASK_LIST_OPEN;
+//#else
+        pageClose.setVisible(TASK_LIST_OPEN);
+//#endif
     }
 
     private void taskPageUp() {
@@ -368,7 +413,11 @@ public abstract class AbstractMaidContainerGui<T extends AbstractMaidContainer> 
                 b -> taskButtonPressed(maidTask, enable[0]),
                 getTaskTooltips(maidTask, enable[0], enableConditionDesc), Component.empty());
         this.addRenderableWidget(button);
+//#if MC<260400
         button.visible = TASK_LIST_OPEN;
+//#else
+        button.setVisible(TASK_LIST_OPEN);
+//#endif
     }
 
     // 用于开放切换任务时对当前 GUI 的操作
@@ -562,7 +611,7 @@ public abstract class AbstractMaidContainerGui<T extends AbstractMaidContainer> 
     }
 
     private void drawMaidCharacter(GuiGraphicsExtractor graphics, int x, int y) {
-        InventoryScreen.extractEntityInInventoryFollowsMouse(
+        extractEntityInInventoryFollowsMouse(
                 graphics,
                 leftPos + 6,
                 topPos + 12,

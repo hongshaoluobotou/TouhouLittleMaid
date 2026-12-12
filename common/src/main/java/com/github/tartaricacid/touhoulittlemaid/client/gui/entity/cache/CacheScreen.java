@@ -54,8 +54,16 @@ public class CacheScreen<E extends IModelInfo> extends Screen {
     }
 
     @Override
+//#if MC<260400
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+//#else
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+//#endif
+//#if MC<260400
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+//#else
+        super.extractRenderState(graphics);
+//#endif
         if (finished) {
             return;
         }
@@ -108,8 +116,14 @@ public class CacheScreen<E extends IModelInfo> extends Screen {
             if (info != null) {
                 NativeImage icon = IconCache.exportImageFromScreenshot(fullFrame, CAPTURE_SIZE, IconCache.BACKGROUND_COLOR_SHIFTED);
                 icon = IconCache.ensureIconSize(icon);
+                //#if MC<260400
                 Minecraft.getInstance().getTextureManager()
                         .register(info.getCacheIconId(), new CacheIconTexture(info.getModelId(), icon));
+                //#else
+                Minecraft.getInstance().getTextureManager()
+                        .registerProvider(info.getCacheIconId(), new CacheIconTexture(info.getModelId(), icon));
+                //#endif
+                CacheIconDraw.register(info.getCacheIconId());
             }
         } catch (Exception e) {
             LOGGER.error(MARKER, "Failed to cache model icon for {}", info == null ? "unknown" : info.getModelId(), e);

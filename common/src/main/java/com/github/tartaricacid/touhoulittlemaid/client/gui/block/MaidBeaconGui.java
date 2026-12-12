@@ -94,8 +94,18 @@ public class MaidBeaconGui extends Screen {
     }
 
     @Override
+//#if MC<260400
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+//#else
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+//#endif
+//#if MC<260400
         super.extractRenderState(graphics, mouseX, mouseY, partialTicks);
+//#else
+        super.extractRenderState(graphics);
+//#endif
         GuiTools.guiBlit(graphics, BG, leftPos, topPos + 2, 0, 0, 142, 111);
         GuiTools.guiBlit(graphics, BG, leftPos + 118, topPos + 1, 44, 111, 154, 15);
 

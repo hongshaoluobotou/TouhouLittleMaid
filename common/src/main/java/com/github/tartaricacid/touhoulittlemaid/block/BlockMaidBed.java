@@ -23,6 +23,9 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.level.LevelReader;
 import net.minecraft.world.level.ScheduledTickAccess;
 import net.minecraft.world.level.block.*;
+//#if MC>=260400
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+//#endif
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -46,9 +49,19 @@ public class BlockMaidBed extends AbstractBedBlock implements EntityBlock {
 
     public BlockMaidBed(Identifier id, DyeColor color) {
         super(BlockBehaviour.Properties.of()
+//#if MC<260400
                 .mapColor(color)
+//#else
+                .mapColor(net.minecraft.world.level.material.MapColor.DYE_TO_DEFAULT_COLOR.pick(color))
+//#endif
                 .setId(ResourceKey.create(Registries.BLOCK, id))
-                .sound(SoundType.WOOD)
+                .sound(
+                        //#if MC<260400
+                        SoundType.WOOD
+                        //#else
+                        BlockSoundSets.WOOD
+                        //#endif
+                )
                 .strength(0.2F)
                 .noOcclusion()
                 .pushReaction(PushReaction.POPPED));

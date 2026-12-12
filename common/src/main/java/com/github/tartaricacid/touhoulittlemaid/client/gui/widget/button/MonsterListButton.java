@@ -23,7 +23,13 @@ public class MonsterListButton extends Button {
     }
 
     @Override
+//#if MC<260400
     protected void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float pPartialTick) {
+//#else
+    protected void extractContents(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+//#endif
         Minecraft mc = Minecraft.getInstance();
         if (deleteClick(mouseX, mouseY)) {
             GuiTools.guiBlit(graphics, ICON, this.getX(), this.getY(), this.width, this.height, 0, 163, this.width, this.height, 256, 256);

@@ -67,12 +67,20 @@ public class WirelessIOContainer extends AbstractContainerMenu {
         for (int row = 0; row < 3; ++row) {
             for (int col = 0; col < 9; ++col) {
                 this.addSlot(new Slot(inventory, col + row * 9 + 9,
+//#if MC<260400
                         8 + col * 18, 84 + row * 18));
+//#else
+                        8 + col * 18, 84 + row * 18, Slot.Section.INVENTORY));
+//#endif
             }
         }
 
         for (int col = 0; col < 9; ++col) {
+//#if MC<260400
             this.addSlot(new Slot(inventory, col, 8 + col * 18, 142));
+//#else
+            this.addSlot(new Slot(inventory, col, 8 + col * 18, 142, Slot.Section.HOTBAR));
+//#endif
         }
     }
 
@@ -123,7 +131,11 @@ public class WirelessIOContainer extends AbstractContainerMenu {
 
     private class WirelessIOFilterSlot extends Slot {
         private WirelessIOFilterSlot(WirelessIOItemHandler handler, int index, int xPosition, int yPosition) {
+//#if MC<260400
             super(handler, index, xPosition, yPosition);
+//#else
+            super(handler, index, xPosition, yPosition, Slot.Section.CONTAINER);
+//#endif
         }
 
         @Override

@@ -24,7 +24,11 @@ public abstract class ParrotMixin {
             method = "imitateNearbyMobs",
             at = @At(
                     value = "INVOKE",
+//#if MC<260400
                     target = "Lnet/minecraft/world/entity/Mob;isSilent()Z"
+//#else
+                    target = "Lnet/minecraft/world/entity/Entity;getX()D"
+//#endif
             ),
             cancellable = true
     )

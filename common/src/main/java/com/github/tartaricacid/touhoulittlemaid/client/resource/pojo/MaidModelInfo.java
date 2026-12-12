@@ -6,7 +6,6 @@ import com.google.gson.JsonSyntaxException;
 import com.google.gson.annotations.SerializedName;
 import it.unimi.dsi.fastutil.objects.ReferenceLists;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 
 import javax.annotation.Nullable;
 import java.util.Collections;
@@ -186,7 +185,7 @@ public class MaidModelInfo implements IModelInfo {
                 );
             }
         }
-        renderEntityScale = Mth.clamp(renderEntityScale, RENDER_ENTITY_SCALE_MIN, RENDER_ENTITY_SCALE_MAX);
+        renderEntityScale = Math.clamp(renderEntityScale, RENDER_ENTITY_SCALE_MIN, RENDER_ENTITY_SCALE_MAX);
         return this;
     }
 

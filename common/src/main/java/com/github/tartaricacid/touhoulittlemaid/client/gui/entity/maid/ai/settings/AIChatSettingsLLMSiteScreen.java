@@ -89,9 +89,17 @@ public class AIChatSettingsLLMSiteScreen extends AIChatSettingsHubScreen {
     }
 
     @Override
+//#if MC<260400
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+//#else
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+//#endif
         graphics.fillGradient(0, 0, this.width, this.height, 0xc0101010, 0xc0101010);
+//#if MC<260400
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+//#else
+        super.extractRenderState(graphics);
+//#endif
         this.renderListScrollbar(graphics, this.state.llmSites.size(), this.getVisibleListCount(ROW_HEIGHT));
         this.renderInsufficientPermissions(graphics);
     }

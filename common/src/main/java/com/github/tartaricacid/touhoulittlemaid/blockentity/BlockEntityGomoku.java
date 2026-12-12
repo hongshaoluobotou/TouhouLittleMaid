@@ -6,7 +6,6 @@ import com.github.tartaricacid.touhoulittlemaid.api.game.gomoku.Statue;
 import com.github.tartaricacid.touhoulittlemaid.init.InitBlocks;
 import com.mojang.serialization.Codec;
 import net.minecraft.core.BlockPos;
-import net.minecraft.util.Mth;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
@@ -116,7 +115,7 @@ public class BlockEntityGomoku extends BlockEntityJoy implements IBoardGameEntit
     }
 
     public Statue getStatue() {
-        return Statue.values()[Mth.clamp(statue, 0, Statue.values().length - 1)];
+        return Statue.values()[Math.clamp(statue, 0, Statue.values().length - 1)];
     }
 
     public int getChessCounter() {

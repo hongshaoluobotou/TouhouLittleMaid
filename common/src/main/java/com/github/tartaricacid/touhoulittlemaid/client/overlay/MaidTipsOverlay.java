@@ -96,7 +96,11 @@ public class MaidTipsOverlay implements IHudLayer {
     }
 
     @Override
+//#if MC<260400
     public void render(@NotNull GuiGraphicsExtractor guiGraphics, @NotNull DeltaTracker deltaTracker) {
+//#else
+    public void render(@NotNull GuiGraphicsExtractor guiGraphics) {
+//#endif
         Minecraft minecraft = Minecraft.getInstance();
         Options options = minecraft.options;
 

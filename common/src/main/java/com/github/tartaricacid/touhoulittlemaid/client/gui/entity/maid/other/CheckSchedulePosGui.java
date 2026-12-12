@@ -33,8 +33,16 @@ public class CheckSchedulePosGui extends Screen {
     }
 
     @Override
+//#if MC<260400
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+//#else
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+//#endif
+//#if MC<260400
         extractBackground(graphics, mouseX, mouseY, partialTicks);
+//#else
+        extractBackground(graphics);
+//#endif
         List<FormattedCharSequence> split = font.split(tips, 300);
         int startY = middleY - 10 - split.size() * (font.lineHeight + 3);
         for (FormattedCharSequence text : split) {
@@ -42,7 +50,11 @@ public class CheckSchedulePosGui extends Screen {
             startY += font.lineHeight + 3;
         }
         for (Renderable renderable : this.renderables) {
+//#if MC<260400
             renderable.extractRenderState(graphics, mouseX, mouseY, partialTicks);
+//#else
+            renderable.extractRenderState(graphics);
+//#endif
         }
     }
 }

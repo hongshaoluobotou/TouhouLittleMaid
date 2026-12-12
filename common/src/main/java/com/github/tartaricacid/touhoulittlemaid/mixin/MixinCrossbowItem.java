@@ -3,7 +3,6 @@ package com.github.tartaricacid.touhoulittlemaid.mixin;
 import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
 import com.github.tartaricacid.touhoulittlemaid.mixin.accessor.ArrowAccessor;
 import net.minecraft.sounds.SoundEvents;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -47,8 +46,8 @@ public class MixinCrossbowItem {
         double z = target.getZ() - shooter.getZ();
         // 依据距离调整箭速和不准确度
         float distance = shooter.distanceTo(target);
-        float velocity = Mth.clamp(distance / 10f, velocityIn, 3.2f);
-        float inaccuracy = 1 - Mth.clamp(distance / 100f, 0, 0.9f);
+        float velocity = Math.clamp(distance / 10f, velocityIn, 3.2f);
+        float inaccuracy = 1 - Math.clamp(distance / 100f, 0, 0.9f);
         // 射出的箭忽略重力，从而能让女仆百发百中
         projectile.setNoGravity(true);
         projectile.shoot(x, y, z, velocity, inaccuracy);

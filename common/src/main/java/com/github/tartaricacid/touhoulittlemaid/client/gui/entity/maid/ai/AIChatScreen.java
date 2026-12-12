@@ -366,12 +366,22 @@ public class AIChatScreen extends Screen {
     }
 
     @Override
+//#if MC<260400
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+//#else
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+//#endif
         // 不渲染背景
     }
 
     @Override
+//#if MC<260400
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+//#else
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+//#endif
         if (this.input != null) {
             int x = this.input.getX();
             int y = this.input.getY();
@@ -380,7 +390,11 @@ public class AIChatScreen extends Screen {
             String value = this.input.getValue();
 
             graphics.fill(x - 8, y - 8, x + w + 8, y + h - 6, 0xBF090909);
+//#if MC<260400
             this.input.extractRenderState(graphics, mouseX, mouseY, partialTicks);
+//#else
+            this.input.extractRenderState(graphics);
+//#endif
 
             if (StringUtils.isEmpty(value)) {
                 MutableComponent text = Component.translatable("ai.touhou_little_maid.chat.input.tip")
@@ -393,7 +407,11 @@ public class AIChatScreen extends Screen {
         this.renderTokenUsage(graphics);
 
         for (Renderable renderable : this.renderables) {
+//#if MC<260400
             renderable.extractRenderState(graphics, mouseX, mouseY, partialTicks);
+//#else
+            renderable.extractRenderState(graphics);
+//#endif
         }
 
         if (this.openPopup != null) {

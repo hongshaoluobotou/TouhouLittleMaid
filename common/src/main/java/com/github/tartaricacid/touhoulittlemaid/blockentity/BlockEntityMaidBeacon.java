@@ -10,7 +10,6 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.Holder;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
@@ -114,7 +113,7 @@ public class BlockEntityMaidBeacon extends BlockEntityBase {
     }
 
     public void setPotionIndex(int potionIndex) {
-        this.potionIndex = Mth.clamp(potionIndex, -1, BeaconEffect.values().length - 1);
+        this.potionIndex = Math.clamp(potionIndex, -1, BeaconEffect.values().length - 1);
         this.refresh();
     }
 
@@ -158,7 +157,7 @@ public class BlockEntityMaidBeacon extends BlockEntityBase {
         }
 
         public static BeaconEffect getEffectByIndex(int index) {
-            return values()[Mth.clamp(index, 0, values().length - 1)];
+            return values()[Math.clamp(index, 0, values().length - 1)];
         }
 
         public Holder<MobEffect> getEffect() {

@@ -2,7 +2,9 @@ package com.github.tartaricacid.touhoulittlemaid.platform.registry;
 
 import com.mojang.serialization.MapCodec;
 import net.minecraft.advancements.triggers.CriterionTrigger;
+//#if MC<260400
 import net.minecraft.commands.synchronization.ArgumentTypeInfo;
+//#endif
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -44,6 +46,7 @@ public class BuiltInRegistriesHelper implements IRegistries {
         return BuiltInRegistries.RECIPE_BOOK_CATEGORY;
     }
 
+    //#if MC<260400
     @Override
     public Registry<ArgumentTypeInfo<?, ?>> commandArgumentTypes() {
         return BuiltInRegistries.COMMAND_ARGUMENT_TYPE;
@@ -55,6 +58,7 @@ public class BuiltInRegistriesHelper implements IRegistries {
                                      ArgumentTypeInfo<A, T> info) {
         throw new UnsupportedOperationException("命令参数类型注册必须由各加载器实现");
     }
+    //#endif
 
     @Override
     public Registry<CriterionTrigger<?>> triggers() {

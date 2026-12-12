@@ -8,7 +8,6 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.Mth;
 
 import java.util.List;
 
@@ -32,9 +31,9 @@ public class ProgressChatBubbleRenderer implements IChatBubbleRenderer {
         this.split = font.split(text, MAX_WIDTH);
         this.barBackgroundColor = barBackgroundColor;
         this.barForegroundColor = barForegroundColor;
-        this.progress = Mth.clamp(progress, 0d, 1d);
+        this.progress = Math.clamp(progress, 0d, 1d);
         this.alignCenter = alignCenter;
-        this.width = Mth.clamp(font.width(text), 100, MAX_WIDTH);
+        this.width = Math.clamp(font.width(text), 100, MAX_WIDTH);
         this.height = split.size() * font.lineHeight + 12;
     }
 

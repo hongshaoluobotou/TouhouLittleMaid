@@ -122,7 +122,7 @@ public class MaidCombatManager {
         }
         if (source.getEntity() instanceof Player player && maid.isAlliedTo(player)) {
             // 主人和同 Team 玩家对自己女仆的伤害数值为 1/5，最大为 2
-            amount = Mth.clamp(amount / 5, 0, 2);
+            amount = Math.clamp(amount / 5, 0, 2);
             return superHurtServer.test(level, source, amount);
         }
         // 使用盾牌
@@ -190,12 +190,12 @@ public class MaidCombatManager {
         return null;
     }
 
-    float applyItemBlocking(ServerLevel level, DamageSource source, float damage,
-                            TriFunction<ServerLevel, DamageSource, Float, Float> superMethod
+    <T> T applyItemBlocking(ServerLevel level, DamageSource source, float damage,
+                            TriFunction<ServerLevel, DamageSource, Float, T> superMethod
     ) {
         boolean shouldPredicateBlockItemBreaking = maid.isBlocking();
         InteractionHand interactionhand = maid.getUsedItemHand();
-        float v = superMethod.apply(level, source, damage);
+        T blocked = superMethod.apply(level, source, damage);
         if (shouldPredicateBlockItemBreaking && maid.getUseItem().isEmpty()) {
             if (interactionhand == InteractionHand.MAIN_HAND) {
                 maid.setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
@@ -204,7 +204,7 @@ public class MaidCombatManager {
             }
             maid.setUseItem(ItemStack.EMPTY);
         }
-        return v;
+        return blocked;
     }
 
     private void doSweepHurt(Entity target) {

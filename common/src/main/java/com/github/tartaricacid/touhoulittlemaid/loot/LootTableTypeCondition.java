@@ -63,4 +63,17 @@ public record LootTableTypeCondition(Identifier lootTableType,
         }
         return isCurrentLootTable(context, this.lootTableId);
     }
+
+//#if MC>=260400
+    @Override
+    public void validate(net.minecraft.world.level.storage.loot.ValidationContext context) {
+        validateConstantConditions(context);
+    }
+
+    @Override
+    @Nullable
+    public Boolean constantValue(ConstantConditionEvaluationContext context) {
+        return null;
+    }
+//#endif
 }

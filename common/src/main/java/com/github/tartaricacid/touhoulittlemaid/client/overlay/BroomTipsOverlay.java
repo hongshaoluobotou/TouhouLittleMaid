@@ -21,7 +21,11 @@ public class BroomTipsOverlay implements IHudLayer {
     private static final Identifier BG = IdentifierUtil.modLoc("textures/gui/download_background.png");
 
     @Override
+//#if MC<260400
     public void render(@NotNull GuiGraphicsExtractor guiGraphics, @NotNull DeltaTracker deltaTracker) {
+//#else
+    public void render(@NotNull GuiGraphicsExtractor guiGraphics) {
+//#endif
         Minecraft minecraft = Minecraft.getInstance();
         Player player = minecraft.player;
         if (ScreenUtil.isHideGui()) {

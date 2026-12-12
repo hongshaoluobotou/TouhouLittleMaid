@@ -74,10 +74,18 @@ public class MaidNodeEvaluator extends WalkNodeEvaluator {
                 case OPEN, WATER, LAVA, WALKABLE -> PathType.OPEN;
                 case FIRE -> PathType.FIRE;
                 case DAMAGING -> PathType.DAMAGING;
+//#if MC<260400
                 case STICKY_HONEY -> PathType.STICKY_HONEY;
+//#else
+                case STICKY -> PathType.STICKY;
+//#endif
                 case POWDER_SNOW -> PathType.DAMAGE_CAUTIOUS;
                 case DAMAGE_CAUTIOUS -> PathType.DAMAGE_CAUTIOUS;
+//#if MC<260400
                 case TRAPDOOR -> PathType.TRAPDOOR;
+//#else
+                case DROP_DOWN -> PathType.ON_TOP_OF_DROP_DOWN;
+//#endif
                 default -> checkNeighbourBlocks(context, x, y, z, PathType.WALKABLE);
             };
         } else {

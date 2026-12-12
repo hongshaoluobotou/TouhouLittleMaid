@@ -48,11 +48,23 @@ public class ServantBellSetScreen extends Screen {
     }
 
     @Override
+//#if MC<260400
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+//#else
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+//#endif
         int middleX = this.width / 2;
         int middleY = this.height / 2;
+//#if MC<260400
         super.extractRenderState(graphics, mouseX, mouseY, partialTicks);
+//#else
+        super.extractRenderState(graphics);
+//#endif
+//#if MC<260400
         textField.extractRenderState(graphics, mouseX, mouseY, partialTicks);
+//#else
+        textField.extractRenderState(graphics);
+//#endif
         if (textField.getValue().isEmpty()) {
             graphics.text(font, Component.translatable("gui.touhou_little_maid.servant_bell.edit_box").withStyle(ChatFormatting.ITALIC),
                     middleX - 94, middleY - 20, 0xFF555555, false);

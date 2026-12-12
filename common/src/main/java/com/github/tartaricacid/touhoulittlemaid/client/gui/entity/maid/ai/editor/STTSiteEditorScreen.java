@@ -113,7 +113,14 @@ public class STTSiteEditorScreen extends Screen {
     }
 
     @Override
+//#if MC<260400
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+//#else
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
+//#endif
         graphics.fillGradient(0, 0, this.width, this.height, 0xc0101010, 0xc0101010);
 
         // 居中标题
@@ -125,7 +132,11 @@ public class STTSiteEditorScreen extends Screen {
             this.renderInputField(graphics, field.box, mouseX, mouseY, partialTick);
         }
 
+//#if MC<260400
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+//#else
+        super.extractRenderState(graphics);
+//#endif
 
         // 警告信息
         if (System.currentTimeMillis() - this.tipTimestamp < 2000) {
@@ -147,7 +158,11 @@ public class STTSiteEditorScreen extends Screen {
 
         graphics.text(this.font, box.getMessage(), x + 2, y - 12, 0xFF777777, false);
         graphics.fill(x, y, x + width, y + height, 0xAA111111);
+//#if MC<260400
         box.extractRenderState(graphics, mouseX, mouseY, partialTick);
+//#else
+        box.extractRenderState(graphics);
+//#endif
     }
 
     @Override

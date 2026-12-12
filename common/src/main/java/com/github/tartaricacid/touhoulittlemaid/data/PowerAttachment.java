@@ -2,7 +2,6 @@ package com.github.tartaricacid.touhoulittlemaid.data;
 
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
-import net.minecraft.util.Mth;
 import com.github.tartaricacid.touhoulittlemaid.platform.Platform;
 import com.github.tartaricacid.touhoulittlemaid.platform.attachment.IAttachmentType;
 
@@ -36,7 +35,7 @@ public class PowerAttachment {
     }
 
     public void set(float points) {
-        this.power = Mth.clamp(points, 0, MAX_POWER);
+        this.power = Math.clamp(points, 0, MAX_POWER);
     }
 
     public float get() {

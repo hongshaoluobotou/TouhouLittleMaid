@@ -4,11 +4,14 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.components.Button;
+//#if MC<260400
 import net.minecraft.client.renderer.RenderPipelines;
+//#else
+import net.minecraft.client.gui.GuiPipeline;
+//#endif
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.FormattedCharSequence;
-import net.minecraft.util.Mth;
 
 import java.util.List;
 
@@ -33,7 +36,7 @@ public final class TipsHelper {
         int size = split.size();
 
         if (size == 1) {
-            int textWidth = Mth.clamp(font.width(text) + 26, 40, 150);
+            int textWidth = Math.clamp(font.width(text) + 26, 40, 150);
             blitButton(graphics, xOffset, yOffset, 0, 128, 10, 20);
             int times = (textWidth - 20) / 20;
             int startX = xOffset + 10;
@@ -87,6 +90,10 @@ public final class TipsHelper {
     }
 
     private static void blitButton(GuiGraphicsExtractor graphics, int x, int y, int u, int v, int w, int h) {
+//#if MC<260400
         graphics.blit(RenderPipelines.GUI_TEXTURED, BUTTON, x, y, (float) u, (float) v, w, h, 256, 256);
+//#else
+        graphics.blit(GuiPipeline.TEXTURED, BUTTON, x, y, (float) u, (float) v, w, h, 256, 256);
+//#endif
     }
 }

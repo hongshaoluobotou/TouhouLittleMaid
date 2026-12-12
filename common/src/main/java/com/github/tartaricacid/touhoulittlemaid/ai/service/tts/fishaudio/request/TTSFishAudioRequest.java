@@ -2,7 +2,6 @@ package com.github.tartaricacid.touhoulittlemaid.ai.service.tts.fishaudio.reques
 
 import com.github.tartaricacid.touhoulittlemaid.ai.service.tts.Format;
 import com.google.gson.annotations.SerializedName;
-import net.minecraft.util.Mth;
 
 import java.util.List;
 
@@ -53,7 +52,7 @@ public class TTSFishAudioRequest {
     }
 
     public TTSFishAudioRequest setChunkLength(int chunkLength) {
-        this.chunkLength = Mth.clamp(chunkLength, 100, 300);
+        this.chunkLength = Math.clamp(chunkLength, 100, 300);
         return this;
     }
 

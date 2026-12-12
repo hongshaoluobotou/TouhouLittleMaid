@@ -19,7 +19,6 @@ import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.player.Inventory;
 import org.anti_ad.mc.ipn.api.IPNButton;
@@ -77,7 +76,7 @@ public class AttackTaskConfigGui extends MaidTaskConfigGui<TaskConfigContainer> 
         attackGroupsKey.addAll(neutral);
         attackGroupsKey.addAll(friendly);
 
-        this.page = Mth.clamp(this.page, 0, (this.attackGroupsKey.size() - 1) / 7);
+        this.page = Math.clamp(this.page, 0, (this.attackGroupsKey.size() - 1) / 7);
     }
 
     @Override
@@ -94,12 +93,12 @@ public class AttackTaskConfigGui extends MaidTaskConfigGui<TaskConfigContainer> 
 
         this.addRenderableWidget(new TouhouImageButton(startLeft + 121, startTop + 20, 5, 9, 0, 176, 9, BG, b -> {
             this.page = this.page - 1;
-            this.page = Mth.clamp(this.page, 0, (this.attackGroupsKey.size() - 1) / 7);
+            this.page = Math.clamp(this.page, 0, (this.attackGroupsKey.size() - 1) / 7);
             this.init();
         }));
         this.addRenderableWidget(new TouhouImageButton(startLeft + 156, startTop + 20, 5, 9, 5, 176, 9, BG, b -> {
             this.page = this.page + 1;
-            this.page = Mth.clamp(this.page, 0, (this.attackGroupsKey.size() - 1) / 7);
+            this.page = Math.clamp(this.page, 0, (this.attackGroupsKey.size() - 1) / 7);
             this.init();
         }));
 
@@ -147,7 +146,11 @@ public class AttackTaskConfigGui extends MaidTaskConfigGui<TaskConfigContainer> 
 
     @Override
     protected void renderAddition(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+//#if MC<260400
         this.inputField.extractRenderState(graphics, mouseX, mouseY, partialTicks);
+//#else
+        this.inputField.extractRenderState(graphics);
+//#endif
 
         MutableComponent pageText = Component.literal(String.format("%d/%d", this.page + 1, (this.attackGroupsKey.size() - 1) / 7 + 1));
         graphics.centeredText(font, pageText, leftPos + 228, topPos + 57, 0xFFFFFFFF);
@@ -155,8 +158,16 @@ public class AttackTaskConfigGui extends MaidTaskConfigGui<TaskConfigContainer> 
     }
 
     @Override
+//#if MC<260400
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float a) {
+//#else
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+//#endif
+//#if MC<260400
         super.extractBackground(graphics, mouseX, mouseY, a);
+//#else
+        super.extractBackground(graphics);
+//#endif
         GuiTools.guiBlit(graphics, BG, leftPos + 80, topPos + 28, 0, 0, imageWidth, 137);
     }
 

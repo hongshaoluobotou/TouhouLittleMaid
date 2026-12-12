@@ -10,7 +10,6 @@ import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.resources.Identifier;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.util.Mth;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.damagesource.DamageSource;
@@ -179,7 +178,7 @@ public class EntityBox extends Entity {
     }
 
     private void setTextureIndex(int index) {
-        int clamped = Mth.clamp(index, 0, MAX_TEXTURE_SIZE - 1);
+        int clamped = Math.clamp(index, 0, MAX_TEXTURE_SIZE - 1);
         this.entityData.set(TEXTURE_INDEX, clamped);
     }
 

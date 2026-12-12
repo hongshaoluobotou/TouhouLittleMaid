@@ -6,7 +6,6 @@ import com.google.common.collect.Maps;
 import com.google.gson.annotations.Expose;
 import com.google.gson.annotations.SerializedName;
 import net.minecraft.network.chat.Component;
-import net.minecraft.util.Mth;
 import net.minecraft.util.ProgressListener;
 import org.apache.commons.lang3.StringUtils;
 
@@ -214,7 +213,7 @@ public class DownloadInfo implements ProgressListener {
         MAID, CHAIR, SOUND;
 
         public static TypeEnum getTypeByIndex(int index) {
-            return TypeEnum.values()[Mth.clamp(index, 0, TypeEnum.values().length - 1)];
+            return TypeEnum.values()[Math.clamp(index, 0, TypeEnum.values().length - 1)];
         }
 
         public String getName() {

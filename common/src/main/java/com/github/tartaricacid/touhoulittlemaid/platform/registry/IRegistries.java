@@ -2,7 +2,9 @@ package com.github.tartaricacid.touhoulittlemaid.platform.registry;
 
 import com.mojang.serialization.MapCodec;
 import net.minecraft.advancements.triggers.CriterionTrigger;
+//#if MC<260400
 import net.minecraft.commands.synchronization.ArgumentTypeInfo;
+//#endif
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.sounds.SoundEvent;
@@ -47,6 +49,7 @@ public interface IRegistries {
      */
     Registry<RecipeBookCategory> recipeBookCategories();
 
+    //#if MC<260400
     /**
      * @return 命令参数类型注册表
      */
@@ -63,6 +66,7 @@ public interface IRegistries {
     <A extends com.mojang.brigadier.arguments.ArgumentType<?>, T extends net.minecraft.commands.synchronization.ArgumentTypeInfo.Template<A>>
     void registerCommandArgumentType(net.minecraft.resources.Identifier id, Class<? extends A> argumentClass,
                                      net.minecraft.commands.synchronization.ArgumentTypeInfo<A, T> info);
+    //#endif
 
     /**
      * @return 触发器注册表

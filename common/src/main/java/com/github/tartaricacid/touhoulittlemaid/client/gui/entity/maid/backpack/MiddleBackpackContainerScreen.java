@@ -44,8 +44,16 @@ public class MiddleBackpackContainerScreen extends AbstractMaidContainerGui<Midd
 
 
     @Override
+//#if MC<260400
     public void extractBackground(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float pPartialTick) {
+//#else
+    public void extractBackground(GuiGraphicsExtractor graphics) {
+//#endif
+//#if MC<260400
         super.extractBackground(graphics, mouseX, mouseY, pPartialTick);
+//#else
+        super.extractBackground(graphics);
+//#endif
         GuiTools.guiBlit(graphics,BACKPACK, leftPos + 85, topPos + 36, 0, 0, 165, 128);
         graphics.fill(leftPos + 142, topPos + 122, leftPos + 250, topPos + 158, 0xaa222222);
         GuiTools.guiBlit(graphics,BACKPACK, leftPos + 190, topPos + 133, 165, 0, 11, 11);

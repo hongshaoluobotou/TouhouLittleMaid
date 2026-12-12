@@ -12,7 +12,11 @@ public final class RootCommand {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         LiteralArgumentBuilder<CommandSourceStack> root = Commands.literal(ROOT_NAME)
+//#if MC<260400
                 .requires(Commands.hasPermission(Commands.LEVEL_GAMEMASTERS));
+//#else
+                .requires(Commands.hasPermission(net.minecraft.commands.CommandPermissionLevels.LEVEL_GAMEMASTERS));
+//#endif
         root.then(PackCommand.get());
         root.then(PowerCommand.get());
         root.then(MaidNumCommand.get());

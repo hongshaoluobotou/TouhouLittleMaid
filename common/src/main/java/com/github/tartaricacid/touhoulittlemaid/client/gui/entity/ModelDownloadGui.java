@@ -191,11 +191,22 @@ public class ModelDownloadGui extends Screen {
     }
 
     @Override
+//#if MC<260400
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float pPartialTick) {
+//#else
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float pPartialTick = graphics.partialTicks();
+//#endif
         this.renderBase(graphics);
         this.renderSearchBox(graphics, mouseX, mouseY, pPartialTick);
         this.renderPageNumber(graphics);
+//#if MC<260400
         super.extractRenderState(graphics, mouseX, mouseY, pPartialTick);
+//#else
+        super.extractRenderState(graphics);
+//#endif
         this.renderBaseButtons(graphics);
         this.renderPackHandleButtons(graphics);
         this.renderNoDataTips(graphics);
@@ -237,7 +248,11 @@ public class ModelDownloadGui extends Screen {
         graphics.text(font, Component.translatable("gui.touhou_little_maid.resources_download.hot_search"), x + 274, y + 102, 0xFFFFFFFF);
         graphics.textWithWordWrap(font, Component.translatable("gui.touhou_little_maid.resources_download.hot_search_key"),
                 x + 274, y + 115, 146, 0xFFAAAAAA);
+//#if MC<260400
         textField.extractRenderState(graphics, pMouseX, pMouseY, pPartialTick);
+//#else
+        textField.extractRenderState(graphics);
+//#endif
         if (textField.getValue().isEmpty() && !textField.isFocused()) {
             graphics.text(font, Component.translatable("gui.touhou_little_maid.resources_download.search").withStyle(ChatFormatting.ITALIC), x + 277, y + 83, 0xFF777777);
         }

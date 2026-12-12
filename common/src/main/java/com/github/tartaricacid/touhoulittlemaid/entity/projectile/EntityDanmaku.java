@@ -108,7 +108,11 @@ public class EntityDanmaku extends ThrowableProjectile {
             }
         }
 
+//#if MC<260400
         if (thrower != null && !hit.is(thrower)) {
+//#else
+        if (thrower != null && hit != thrower) {
+//#endif
             DamageSource source = InitDamage.danmakuDamage(thrower, this);
             hit.hurt(source, this.getDamage());
             if (this.impedingLevel > 0 && hit instanceof LivingEntity livingEntity) {

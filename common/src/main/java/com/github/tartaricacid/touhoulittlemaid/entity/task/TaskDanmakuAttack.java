@@ -18,7 +18,6 @@ import com.mojang.datafixers.util.Pair;
 import net.minecraft.core.RegistryAccess;
 import net.minecraft.resources.Identifier;
 import net.minecraft.sounds.SoundEvent;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.AttributeInstance;
@@ -149,8 +148,8 @@ public class TaskDanmakuAttack implements IRangedAttackTask {
 
                 // 依据距离调整弹幕速度和不准确度
                 float distance = shooter.distanceTo(target);
-                speed = speed + Mth.clamp(distance / 40f - 0.4f, 0, 2.4f);
-                float inaccuracy = 1 - Mth.clamp(distance / 100f, 0, 0.8f);
+                speed = speed + Math.clamp(distance / 40f - 0.4f, 0, 2.4f);
+                float inaccuracy = 1 - Math.clamp(distance / 100f, 0, 0.8f);
 
                 if (entityCount <= 1) {
                     if (multiShotLevel > 0) {

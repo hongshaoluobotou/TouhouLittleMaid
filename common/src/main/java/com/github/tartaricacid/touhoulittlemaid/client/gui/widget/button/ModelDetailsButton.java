@@ -23,8 +23,16 @@ public class ModelDetailsButton extends TouhouStateSwitchButton {
     }
 
     @Override
+//#if MC<260400
     public void extractWidgetRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTicks) {
+//#else
+    public void extractWidgetRenderState(GuiGraphicsExtractor graphics) {
+//#endif
+//#if MC<260400
         super.extractWidgetRenderState(graphics, mouseX, mouseY, partialTicks);
+//#else
+        super.extractWidgetRenderState(graphics);
+//#endif
         graphics.text(Minecraft.getInstance().font, name, this.getX() + 14, this.getY() + 2, 0xffffffff, false);
     }
 

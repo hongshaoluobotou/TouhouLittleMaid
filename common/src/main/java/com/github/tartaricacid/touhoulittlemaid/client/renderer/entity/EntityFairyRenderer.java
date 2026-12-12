@@ -13,7 +13,6 @@ import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.MobRenderer;
 import net.minecraft.client.renderer.state.level.CameraRenderState;
 import net.minecraft.resources.Identifier;
-import net.minecraft.util.Mth;
 import net.minecraft.util.Util;
 
 public class EntityFairyRenderer extends MobRenderer<EntityFairy, EntityFairyRenderState, EntityModel<EntityFairyRenderState>> {
@@ -60,7 +59,7 @@ public class EntityFairyRenderer extends MobRenderer<EntityFairy, EntityFairyRen
 
     @Override
     public Identifier getTextureLocation(EntityFairyRenderState state) {
-        int index = Mth.clamp(state.fairyTypeOrdinal, 0, TEXTURE.length - 1);
+        int index = Math.clamp(state.fairyTypeOrdinal, 0, TEXTURE.length - 1);
         return TEXTURE[index];
     }
 

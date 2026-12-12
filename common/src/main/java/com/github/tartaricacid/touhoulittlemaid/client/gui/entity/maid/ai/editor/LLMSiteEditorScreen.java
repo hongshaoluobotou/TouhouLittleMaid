@@ -157,7 +157,14 @@ public class LLMSiteEditorScreen extends Screen {
     }
 
     @Override
+//#if MC<260400
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+//#else
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
+//#endif
         graphics.fillGradient(0, 0, this.width, this.height, 0xc0101010, 0xc0101010);
 
         // 居中标题
@@ -169,7 +176,11 @@ public class LLMSiteEditorScreen extends Screen {
         this.renderInputField(graphics, this.secretInput, mouseX, mouseY, partialTick);
 
         this.renderModelArea(graphics, mouseX, mouseY, partialTick);
+//#if MC<260400
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+//#else
+        super.extractRenderState(graphics);
+//#endif
 
         // 提示显示 2 秒
         if (System.currentTimeMillis() - this.tipTimestamp < 2000) {
@@ -187,7 +198,11 @@ public class LLMSiteEditorScreen extends Screen {
 
         graphics.text(this.font, box.getMessage(), x + 2, y - 10, LABEL_COLOR, false);
         graphics.fill(x, y, x + width, y + height, 0xAA111111);
+//#if MC<260400
         box.extractRenderState(graphics, mouseX, mouseY, partialTick);
+//#else
+        box.extractRenderState(graphics);
+//#endif
     }
 
     private void renderModelArea(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
@@ -214,7 +229,11 @@ public class LLMSiteEditorScreen extends Screen {
             if (row.nameBox != null) {
                 int rowLeft = (int) this.modelArea.x;
                 graphics.fill(rowLeft, rowY - 4, rowLeft + row.nameBox.getInnerWidth(), rowY + 20 - 4, 0xAA111111);
+//#if MC<260400
                 row.nameBox.extractRenderState(graphics, mouseX, mouseY, partialTick);
+//#else
+                row.nameBox.extractRenderState(graphics);
+//#endif
             }
         }
         graphics.disableScissor();

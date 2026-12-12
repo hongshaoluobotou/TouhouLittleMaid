@@ -5,11 +5,12 @@ on:
   push:
     branches:
       - "master"
-      - "26.3-multiloader"
     paths:
       - 'common/**'
-      - 'neoforge/**'
-      - 'fabric/**'
+      - 'neoforge-26.3/**'
+      - 'fabric-26.3/**'
+      - 'neoforge-26.4/**'
+      - 'fabric-26.4/**'
       - 'modules/**'
       - 'build.gradle'
       - 'settings.gradle'
@@ -53,10 +54,14 @@ jobs:
           name: test-reports
           if-no-files-found: ignore
           path: |
-            fabric/build/reports/tests/
-            fabric/build/test-results/
-            neoforge/build/reports/tests/
-            neoforge/build/test-results/
+            fabric-26.3/build/reports/tests/
+            fabric-26.3/build/test-results/
+            neoforge-26.3/build/reports/tests/
+            neoforge-26.3/build/test-results/
+            fabric-26.4/build/reports/tests/
+            fabric-26.4/build/test-results/
+            neoforge-26.4/build/reports/tests/
+            neoforge-26.4/build/test-results/
 
       - name: Publish to Zaku Maven
         env:
@@ -68,7 +73,7 @@ jobs:
           for attempt in $(seq 1 10); do
             echo "===== Publish attempt ${attempt}/10 ====="
             rc=0
-            timeout --kill-after=30s 10m ./gradlew :fabric:publishMavenJavaPublicationToZakuRepository :neoforge:publishMavenJavaPublicationToZakuRepository -PmavenRevision="${GITHUB_SHA}" --no-daemon --console=plain || rc=$?
+            timeout --kill-after=30s 10m ./gradlew :fabric-26.3:publishMavenJavaPublicationToZakuRepository :neoforge-26.3:publishMavenJavaPublicationToZakuRepository :fabric-26.4:publishMavenJavaPublicationToZakuRepository :neoforge-26.4:publishMavenJavaPublicationToZakuRepository -PmavenRevision="${GITHUB_SHA}" --no-daemon --console=plain || rc=$?
             if [ "${rc}" -eq 0 ]; then
               echo "Publish succeeded on attempt ${attempt}."
               exit 0
@@ -84,10 +89,10 @@ jobs:
 
       - name: Rename Build Artifacts
         run: |
-          # 多加载器布局：产物分别在 neoforge/build/libs 与 fabric/build/libs。
-          # 发布 jar 去掉了 -all classifier，真正的 mod jar 形如 *-neoforge+mc26.3.jar / *-fabric+mc26.3.jar。
+          # 各 loader 与 MC 版本的产物分别位于对应模块的 build/libs。
+          # 发布 jar 去掉了 -all classifier，真正的 mod jar 文件名包含 loader 和 MC 版本。
           # 把非 -sources 的 mod jar 重命名为含 snapshot 的名称（-sources 源码包保持原名）。
-          for dir in neoforge/build/libs fabric/build/libs; do
+          for dir in neoforge-26.3/build/libs fabric-26.3/build/libs neoforge-26.4/build/libs fabric-26.4/build/libs; do
             [ -d "$dir" ] || continue
             for f in "$dir"/touhoulittlemaid-*-neoforge+mc*.jar "$dir"/touhoulittlemaid-*-fabric+mc*.jar; do
               [ -e "$f" ] || continue
@@ -96,7 +101,7 @@ jobs:
             done
           done
           # 查看一下结果，方便在日志里调试
-          ls -R neoforge/build/libs fabric/build/libs
+          ls -R neoforge-26.3/build/libs fabric-26.3/build/libs neoforge-26.4/build/libs fabric-26.4/build/libs
 
       - name: Create timestamp
         id: create_timestamp
@@ -108,10 +113,14 @@ jobs:
         with:
           name: build-snapshot
           path: |
-            neoforge/build/libs/*-snapshot.jar
-            neoforge/build/libs/*-sources.jar
-            fabric/build/libs/*-snapshot.jar
-            fabric/build/libs/*-sources.jar
+            neoforge-26.3/build/libs/*-snapshot.jar
+            neoforge-26.3/build/libs/*-sources.jar
+            fabric-26.3/build/libs/*-snapshot.jar
+            fabric-26.3/build/libs/*-sources.jar
+            neoforge-26.4/build/libs/*-snapshot.jar
+            neoforge-26.4/build/libs/*-sources.jar
+            fabric-26.4/build/libs/*-snapshot.jar
+            fabric-26.4/build/libs/*-sources.jar
 
   release:
     runs-on: ubuntu-latest
@@ -133,6 +142,7 @@ jobs:
         if: success()
         with:
           tag_name: ${{ needs.build.outputs.release-tag }}
+          target_commitish: ${{ github.sha }}
           generate_release_notes: true
           body: |
             > ### 📢 Notice / 提示

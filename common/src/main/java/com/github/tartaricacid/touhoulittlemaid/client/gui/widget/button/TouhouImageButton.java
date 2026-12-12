@@ -38,7 +38,11 @@ public class TouhouImageButton extends Button {
     }
 
     @Override
+//#if MC<260400
     public void extractContents(GuiGraphicsExtractor pGuiGraphics, int pMouseX, int pMouseY, float pPartialTick) {
+//#else
+    public void extractContents(GuiGraphicsExtractor pGuiGraphics) {
+//#endif
         this.renderTexture(pGuiGraphics, this.resourceLocation, this.getX(), this.getY(), this.xTexStart, this.yTexStart, this.yDiffTex, this.width, this.height, this.textureWidth, this.textureHeight);
     }
 
@@ -46,7 +50,7 @@ public class TouhouImageButton extends Button {
         int i = pVOffset;
         if (!this.isActive()) {
             i = pVOffset + diff * 2;
-        } else if (this.isHoveredOrFocused()) {
+        } else if ((this.isHovered() || this.isFocused())) {
             i = pVOffset + diff;
         }
 

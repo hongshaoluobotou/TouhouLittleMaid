@@ -220,7 +220,14 @@ public class TTSSiteEditorScreen extends Screen {
     }
 
     @Override
+//#if MC<260400
     public void extractRenderState(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
+//#else
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+        int mouseX = graphics.mouseX();
+        int mouseY = graphics.mouseY();
+        float partialTick = graphics.partialTicks();
+//#endif
         graphics.fillGradient(0, 0, this.width, this.height, 0xc0101010, 0xc0101010);
 
         // 居中标题
@@ -237,7 +244,11 @@ public class TTSSiteEditorScreen extends Screen {
             this.renderModelArea(graphics, mouseX, mouseY, partialTick);
         }
 
+//#if MC<260400
         super.extractRenderState(graphics, mouseX, mouseY, partialTick);
+//#else
+        super.extractRenderState(graphics);
+//#endif
 
         // 保存提示
         if (System.currentTimeMillis() - this.tipTimestamp < 2000) {
@@ -259,7 +270,11 @@ public class TTSSiteEditorScreen extends Screen {
 
         graphics.text(this.font, box.getMessage(), x + 2, y - 12, LABEL_COLOR, false);
         graphics.fill(x, y, x + width, y + height, 0xAA111111);
+//#if MC<260400
         box.extractRenderState(graphics, mouseX, mouseY, partialTick);
+//#else
+        box.extractRenderState(graphics);
+//#endif
     }
 
     private void renderModelArea(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float partialTick) {
@@ -289,8 +304,16 @@ public class TTSSiteEditorScreen extends Screen {
                         0xAA111111
                 );
 
+//#if MC<260400
                 row.idBox.extractRenderState(graphics, mouseX, mouseY, partialTick);
+//#else
+                row.idBox.extractRenderState(graphics);
+//#endif
+//#if MC<260400
                 row.nameBox.extractRenderState(graphics, mouseX, mouseY, partialTick);
+//#else
+                row.nameBox.extractRenderState(graphics);
+//#endif
             }
         }
         graphics.disableScissor();

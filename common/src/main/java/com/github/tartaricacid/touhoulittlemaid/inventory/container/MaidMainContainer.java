@@ -44,13 +44,21 @@ public abstract class MaidMainContainer extends AbstractMaidContainer {
     protected void addMaidHandInv() {
         Container capability = maid.getHandsInvWrapper();
         if (capability != null) {
+//#if MC<260400
             addSlot(new Slot(capability, 0, 87, 77) {
+//#else
+            addSlot(new Slot(capability, 0, 87, 77, Slot.Section.EQUIPMENT) {
+//#endif
                 @Override
                 public Identifier getNoItemIcon() {
                     return EMPTY_MAINHAND_SLOT;
                 }
             });
+//#if MC<260400
             addSlot(new Slot(capability, 1, 121, 77) {
+//#else
+            addSlot(new Slot(capability, 1, 121, 77, Slot.Section.EQUIPMENT) {
+//#endif
                 @Override
                 public Identifier getNoItemIcon() {
                     return EMPTY_ARMOR_SLOT_SHIELD;
@@ -66,7 +74,11 @@ public abstract class MaidMainContainer extends AbstractMaidContainer {
             for (int i = 0; i < 2; ++i) {
                 for (int j = 0; j < 2; j++) {
                     final EquipmentSlot equipmentSlot = SLOT_IDS[2 * i + j];
+//#if MC<260400
                     addSlot(new Slot(capability, 3 - 2 * i - j, 94 + 20 * j, 37 + 20 * i) {
+//#else
+                    addSlot(new Slot(capability, 3 - 2 * i - j, 94 + 20 * j, 37 + 20 * i, Slot.Section.EQUIPMENT) {
+//#endif
                         @Override
                         public int getMaxStackSize() {
                             return 1;
@@ -157,7 +169,11 @@ public abstract class MaidMainContainer extends AbstractMaidContainer {
         private final EntityMaid maid;
 
         private BackpackSlot(EntityMaid maid, int index, int xPosition, int yPosition) {
+//#if MC<260400
             super(maid.getMaidInv(), index, xPosition, yPosition);
+//#else
+            super(maid.getMaidInv(), index, xPosition, yPosition, Slot.Section.CONTAINER);
+//#endif
             this.maid = maid;
         }
 

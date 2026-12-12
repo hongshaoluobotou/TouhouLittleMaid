@@ -27,18 +27,30 @@ public class PicnicBasketContainer extends AbstractContainerMenu {
     private void addPicnicInventory(Inventory inventory) {
         var container = new PicnicBasketItemHandler(inventory.player.getMainHandItem());
         for (int i = 0; i < 9; ++i) {
+//#if MC<260400
             this.addSlot(new Slot(container, i, 8 + i * 18, 18));
+//#else
+            this.addSlot(new Slot(container, i, 8 + i * 18, 18, Slot.Section.CONTAINER));
+//#endif
         }
     }
 
     private void addPlayerInventory(Inventory inventory) {
         for (int i = 0; i < 3; ++i) {
             for (int j = 0; j < 9; ++j) {
+//#if MC<260400
                 this.addSlot(new Slot(inventory, j + i * 9 + 9, 8 + j * 18, 49 + i * 18));
+//#else
+                this.addSlot(new Slot(inventory, j + i * 9 + 9, 8 + j * 18, 49 + i * 18, Slot.Section.INVENTORY));
+//#endif
             }
         }
         for (int i = 0; i < 9; ++i) {
+//#if MC<260400
             this.addSlot(new Slot(inventory, i, 8 + i * 18, 107));
+//#else
+            this.addSlot(new Slot(inventory, i, 8 + i * 18, 107, Slot.Section.HOTBAR));
+//#endif
         }
     }
 

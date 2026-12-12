@@ -10,7 +10,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
-import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.client.resources.language.I18n;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
@@ -30,8 +29,16 @@ public class SoundPackButton extends FlatColorButton {
     }
 
     @Override
+//#if MC<260400
     public void extractContents(GuiGraphicsExtractor graphics, int mouseX, int mouseY, float pPartialTick) {
+//#else
+    public void extractContents(GuiGraphicsExtractor graphics) {
+//#endif
+//#if MC<260400
         super.extractContents(graphics, mouseX, mouseY, pPartialTick);
+//#else
+        super.extractContents(graphics);
+//#endif
         Identifier icon = info.getIcon();
         if (icon == null) {
             GuiTools.guiBlit(graphics, ICON, this.getX() + 4, this.getY() + 5, 32, 32,
@@ -94,7 +101,7 @@ public class SoundPackButton extends FlatColorButton {
     }
 
     private void checkIconAnimation(SoundPackInfo info, Identifier icon) {
-        AbstractTexture iconText = Minecraft.getInstance().getTextureManager().getTexture(icon);
+        var iconText = Minecraft.getInstance().getTextureManager().getTexture(icon);
         if (iconText instanceof SizeTexture) {
             int width = ((SizeTexture) iconText).getWidth();
             int height = ((SizeTexture) iconText).getHeight();

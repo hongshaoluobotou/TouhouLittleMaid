@@ -24,6 +24,9 @@ import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.*;
+//#if MC>=260400
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+//#endif
 import net.minecraft.world.level.block.entity.BlockEntity;
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
@@ -54,7 +57,13 @@ public class BlockShrine extends BaseEntityBlock {
         super(BlockBehaviour.Properties.of()
                 .setId(ResourceKey.create(Registries.BLOCK, id))
                 .mapColor(MapColor.WOOD)
-                .sound(SoundType.WOOD)
+                .sound(
+                        //#if MC<260400
+                        SoundType.WOOD
+                        //#else
+                        BlockSoundSets.WOOD
+                        //#endif
+                )
                 .strength(2.0F, 3.0F)
                 .noOcclusion());
         this.registerDefaultState(this.stateDefinition.any()

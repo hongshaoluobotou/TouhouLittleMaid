@@ -20,7 +20,11 @@ import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.input.MouseButtonEvent;
 import net.minecraft.client.gui.components.Renderable;
 import net.minecraft.client.gui.screens.Screen;
-import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+//#if MC<260400
+import static net.minecraft.client.gui.screens.inventory.InventoryScreen.extractEntityInInventoryFollowsMouse;
+//#else
+import static com.github.tartaricacid.touhoulittlemaid.client.InventoryPreview.extractEntityInInventoryFollowsMouse;
+//#endif
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.network.chat.Component;
@@ -160,7 +164,11 @@ public class ModelSwitcherGui extends Screen {
     }
 
     @Override
+//#if MC<260400
     public void extractRenderState(GuiGraphicsExtractor graphics, int pMouseX, int pMouseY, float pPartialTick) {
+//#else
+    public void extractRenderState(GuiGraphicsExtractor graphics) {
+//#endif
         if (this.maid == null) {
             return;
         }
@@ -172,7 +180,7 @@ public class ModelSwitcherGui extends Screen {
         }
         graphics.centeredText(font, String.format("%d/%d", page + 1, (infoList.size() - 1) / maxRow + 1), leftPos + 193, topPos + 12, 0xFFffffff);
         if (this.description != null) {
-            InventoryScreen.extractEntityInInventoryFollowsMouse(
+            extractEntityInInventoryFollowsMouse(
                     graphics,
                     leftPos + 9,
                     topPos + 8,
@@ -183,10 +191,18 @@ public class ModelSwitcherGui extends Screen {
                     leftPos + 45,
                     topPos + 45,
                     maid);
+//#if MC<260400
             this.description.extractRenderState(graphics, pMouseX, pMouseY, pPartialTick);
+//#else
+            this.description.extractRenderState(graphics);
+//#endif
         }
         for (Renderable renderable : this.renderables) {
+//#if MC<260400
             renderable.extractRenderState(graphics, pMouseX, pMouseY, pPartialTick);
+//#else
+            renderable.extractRenderState(graphics);
+//#endif
         }
         this.renderListButtonName(graphics);
     }

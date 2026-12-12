@@ -3,7 +3,6 @@ package com.github.tartaricacid.touhoulittlemaid.command.subcommand;
 import com.github.tartaricacid.touhoulittlemaid.util.MaidItemStorageHelper;
 import com.github.tartaricacid.touhoulittlemaid.world.backups.MaidBackupsManager;
 import com.mojang.brigadier.Command;
-import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.builder.RequiredArgumentBuilder;
 import com.mojang.brigadier.context.CommandContext;
@@ -27,6 +26,14 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 
+//#if MC<260400
+import static com.mojang.brigadier.arguments.StringArgumentType.getString;
+import static com.mojang.brigadier.arguments.StringArgumentType.string;
+//#else
+import static net.minecraft.commands.arguments.StringArgument.getString;
+import static net.minecraft.commands.arguments.StringArgument.string;
+//#endif
+
 public class BackupCommand {
     private static final String BACKUP_NAME = "backup";
     private static final String GET_NAME = "get";
@@ -40,7 +47,7 @@ public class BackupCommand {
 
         RequiredArgumentBuilder<CommandSourceStack, EntitySelector> player = Commands.argument(PLAYER_NAME, EntityArgument.player());
         RequiredArgumentBuilder<CommandSourceStack, UUID> maidUuid = Commands.argument(MAID_UUID, UuidArgument.uuid());
-        RequiredArgumentBuilder<CommandSourceStack, String> fileName = Commands.argument(FILE_NAME, StringArgumentType.string());
+        RequiredArgumentBuilder<CommandSourceStack, String> fileName = Commands.argument(FILE_NAME, string());
 
         root.then(get.then(player.executes(BackupCommand::handlePlayerMaidIndex)));
         root.then(get.then(player.then(maidUuid.executes(BackupCommand::handlePlayerMaid))));
@@ -143,7 +150,7 @@ public class BackupCommand {
     private static int handlePlayerMaidFile(CommandContext<CommandSourceStack> context) throws CommandSyntaxException {
         ServerPlayer player = EntityArgument.getPlayer(context, PLAYER_NAME);
         UUID uuid = UuidArgument.getUuid(context, MAID_UUID);
-        String fileName = StringArgumentType.getString(context, FILE_NAME);
+        String fileName = getString(context, FILE_NAME);
 
         CompoundTag backupData = MaidBackupsManager.getMaidBackFile(player, uuid, fileName);
         if (backupData.isEmpty()) {

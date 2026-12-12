@@ -15,6 +15,9 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.context.BlockPlaceContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.*;
+//#if MC>=260400
+import net.minecraft.world.level.block.sounds.BlockSoundSets;
+//#endif
 import net.minecraft.world.level.block.state.BlockBehaviour;
 import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.level.block.state.StateDefinition;
@@ -37,7 +40,13 @@ public abstract class BlockJoy extends BaseEntityBlock {
         this(BlockBehaviour.Properties.of()
                 .setId(ResourceKey.create(Registries.BLOCK, id))
                 .mapColor(MapColor.WOOD)
-                .sound(SoundType.WOOD)
+                .sound(
+                        //#if MC<260400
+                        SoundType.WOOD
+                        //#else
+                        BlockSoundSets.WOOD
+                        //#endif
+                )
                 .strength(2.0F, 3.0F)
                 .forceSolidOn()
                 .noOcclusion());
