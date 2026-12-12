@@ -1,6 +1,7 @@
 // 固定平台坐标；CI 追加提交号，避免覆盖已发布的同版本构件。
 publishing {
     publications.named('mavenJava', MavenPublication) {
+        // TODO 下次大更新时统一各 Minecraft 版本的 artifactId 命名，并为 26.3 无版本后缀的旧坐标提供迁移说明。
         artifactId = project.mavenArtifactId ?: "touhoulittlemaid-${project.name}"
         def revision = providers.gradleProperty('mavenRevision').orNull
         if (revision != null) {
@@ -9,7 +10,7 @@ publishing {
     }
     repositories {
         maven {
-            name = 'Zaku'
+            name = 'zaku'
             url = uri('https://maven.zaku.ltd/')
             credentials {
                 username = providers.environmentVariable('MAVEN_USERNAME').orNull

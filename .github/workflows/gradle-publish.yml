@@ -63,7 +63,7 @@ jobs:
             neoforge-26.4/build/reports/tests/
             neoforge-26.4/build/test-results/
 
-      - name: Publish to Zaku Maven
+      - name: Publish to maven.zaku.ltd
         env:
           MAVEN_USERNAME: ${{ secrets.MAVEN_USERNAME }}
           MAVEN_PASSWORD: ${{ secrets.MAVEN_PASSWORD }}
