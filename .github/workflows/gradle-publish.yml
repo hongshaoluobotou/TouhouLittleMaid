@@ -73,7 +73,7 @@ jobs:
           for attempt in $(seq 1 10); do
             echo "===== Publish attempt ${attempt}/10 ====="
             rc=0
-            timeout --kill-after=30s 10m ./gradlew :fabric-26.3:publishMavenJavaPublicationToZakuRepository :neoforge-26.3:publishMavenJavaPublicationToZakuRepository :fabric-26.4:publishMavenJavaPublicationToZakuRepository :neoforge-26.4:publishMavenJavaPublicationToZakuRepository -PmavenRevision="${GITHUB_SHA}" --no-daemon --console=plain || rc=$?
+            timeout --kill-after=30s 10m ./gradlew :fabric-26.3:publishMavenJavaPublicationToZakuRepository :neoforge-26.3:publishMavenJavaPublicationToZakuRepository :fabric-26.4:publishMavenJavaPublicationToZakuRepository :neoforge-26.4:publishMavenJavaPublicationToZakuRepository -PmavenRevision="${GITHUB_SHA}" --no-daemon --max-workers=1 --console=plain || rc=$?
             if [ "${rc}" -eq 0 ]; then
               echo "Publish succeeded on attempt ${attempt}."
               exit 0
