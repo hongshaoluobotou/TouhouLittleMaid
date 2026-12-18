@@ -20,11 +20,20 @@ import net.neoforged.api.distmarker.Dist;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.fml.event.lifecycle.FMLClientSetupEvent;
+//#if MC>=260400
+import net.neoforged.neoforge.client.event.RegisterHudLayersEvent;
+//#else
 import net.neoforged.neoforge.client.event.RegisterGuiLayersEvent;
+//#endif
 
 import static com.github.tartaricacid.touhoulittlemaid.util.IdentifierUtil.modLoc;
+//#if MC>=260400
+import static net.neoforged.neoforge.client.gui.VanillaHudLayers.CROSSHAIR;
+import static net.neoforged.neoforge.client.gui.VanillaHudLayers.HOTBAR;
+//#else
 import static net.neoforged.neoforge.client.gui.VanillaGuiLayers.CROSSHAIR;
 import static net.neoforged.neoforge.client.gui.VanillaGuiLayers.HOTBAR;
+//#endif
 
 @EventBusSubscriber(value = Dist.CLIENT, modid = TouhouLittleMaid.MOD_ID)
 public class ClientSetupEvent {
@@ -53,7 +62,11 @@ public class ClientSetupEvent {
     }
 
     @SubscribeEvent
+    //#if MC>=260400
+    public static void onRegisterHudLayers(RegisterHudLayersEvent event) {
+    //#else
     public static void onRegisterGuiLayers(RegisterGuiLayersEvent event) {
+    //#endif
         event.registerAbove(CROSSHAIR, modLoc("tlm_maid_tips"), new MaidTipsOverlay()::render);
         event.registerAbove(CROSSHAIR, modLoc("tlm_broom_tips"), new BroomTipsOverlay()::render);
         event.registerAbove(HOTBAR, modLoc("tlm_show_power"), new ShowPowerOverlay()::render);

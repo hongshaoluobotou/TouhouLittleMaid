@@ -21,7 +21,11 @@ public class GlobalLootModifier extends GlobalLootModifierProvider {
     private static final Identifier FISHING = Identifier.withDefaultNamespace("fishing");
 
     public GlobalLootModifier(PackOutput output, CompletableFuture<HolderLookup.Provider> registries, String modId) {
+        //#if MC>=260400
+        super(output, registries);
+        //#else
         super(output, registries, modId);
+        //#endif
     }
 
     @Override

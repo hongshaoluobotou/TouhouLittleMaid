@@ -16,7 +16,11 @@ public class TagPaintingVariant extends PaintingVariantTagsProvider {
     private static final ResourceKey<PaintingVariant> WINE_FOX = ResourceKey.create(Registries.PAINTING_VARIANT, IdentifierUtil.modLoc("wine_fox"));
 
     public TagPaintingVariant(PackOutput output, CompletableFuture<HolderLookup.Provider> provider) {
+        //#if MC>=260400
+        super(output, provider);
+        //#else
         super(output, provider, TouhouLittleMaid.MOD_ID);
+        //#endif
     }
 
     @Override

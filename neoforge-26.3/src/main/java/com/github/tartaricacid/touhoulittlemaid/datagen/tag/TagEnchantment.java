@@ -12,7 +12,11 @@ import java.util.concurrent.CompletableFuture;
 public class TagEnchantment extends EnchantmentTagsProvider {
     // 不知为何无法使用 datagen 生成，故仅保留此类作为参考
     public TagEnchantment(PackOutput output, CompletableFuture<HolderLookup.Provider> completableFuture) {
+        //#if MC>=260400
+        super(output, completableFuture);
+        //#else
         super(output, completableFuture, TouhouLittleMaid.MOD_ID);
+        //#endif
     }
 
     @Override

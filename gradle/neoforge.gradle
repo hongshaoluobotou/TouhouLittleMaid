@@ -124,7 +124,8 @@ dependencies {
     // 自定义 JS 动画脚本引擎（Nashorn，JDK 15+ 不再内置）。
     // 排除 Nashorn 传递的 org.ow2.asm:7.3.1：运行时加载器已提供新版 ASM，
     // 自带旧 ASM 会与 Mixin/ModLauncher 冲突（loader constraint violation）。
-    mcLib('org.openjdk.nashorn:nashorn-core:15.7') {
+    // 保留 Nashorn 的模块描述，避免自动模块导出 internal.scripts 后与动态生成的脚本模块冲突。
+    implementation jarJar('org.openjdk.nashorn:nashorn-core:15.7') {
         exclude group: 'org.ow2.asm'
     }
 
@@ -182,6 +183,7 @@ dependencies {
 
 shadowJar {
     configurations = [project.configurations.mcLib]
+    from tasks.named('jarJar')
 
     // MP3 音频库 居然会把 junit 打包进去……
     dependencies {
@@ -195,7 +197,6 @@ shadowJar {
     relocate 'javazoom.spi', 'com.github.tartaricacid.touhoulittlemaid.libs.javazoom.spi'
     relocate 'org.tritonus', 'com.github.tartaricacid.touhoulittlemaid.libs.org.tritonus'
     relocate 'org.yaml.snakeyaml', 'com.github.tartaricacid.touhoulittlemaid.libs.snakeyaml'
-    relocate 'org.openjdk.nashorn', 'com.github.tartaricacid.touhoulittlemaid.libs.nashorn'
 
     // 排除不需要的依赖项和资源
     exclude 'META-INF/maven/**/*'

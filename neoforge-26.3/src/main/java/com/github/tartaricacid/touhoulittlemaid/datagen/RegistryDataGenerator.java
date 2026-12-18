@@ -17,11 +17,19 @@ import java.util.Set;
 import java.util.concurrent.CompletableFuture;
 
 public final class RegistryDataGenerator {
+    //#if MC>=260400
+    static void register(net.neoforged.neoforge.data.event.DatapackRegistryGatherer registries) {
+        registries
+    //#else
     public static final RegistrySetBuilder BUILDER = new RegistrySetBuilder()
+    //#endif
             .add(Registries.ENCHANTMENT, EnchantmentKeys::bootstrap)
             .add(Registries.DAMAGE_TYPE, DamageTypeProvider::bootstrap)
             .add(Registries.PAINTING_VARIANT, RegistryDataGenerator::genPainting)
             .add(Registries.TIMELINE, TimelinesProvider::bootstrap);
+    //#if MC>=260400
+    }
+    //#endif
 
     private RegistryDataGenerator() {
     }
@@ -32,8 +40,10 @@ public final class RegistryDataGenerator {
                 new PaintingVariant(2, 3, id, Optional.empty(), Optional.empty()));
     }
 
+    //#if MC<260400
     public static DatapackBuiltinEntriesProvider create(PackOutput output, CompletableFuture<HolderLookup.Provider> provider) {
         return DatapackBuiltinEntriesProvider.forWorldLayer(output, "world", provider, BUILDER,
                 Set.of("minecraft", TouhouLittleMaid.MOD_ID));
     }
+    //#endif
 }

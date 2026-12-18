@@ -19,7 +19,11 @@ import java.util.concurrent.CompletableFuture;
 public class TagBlock extends BlockTagsProvider {
     public TagBlock(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider,
                     String modId) {
+        //#if MC>=260400
+        super(output, lookupProvider);
+        //#else
         super(output, lookupProvider, modId);
+        //#endif
     }
 
 

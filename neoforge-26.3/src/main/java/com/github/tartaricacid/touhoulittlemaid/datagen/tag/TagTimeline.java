@@ -11,7 +11,11 @@ import java.util.concurrent.CompletableFuture;
 
 public class TagTimeline extends TimelineTagsProvider {
     public TagTimeline(PackOutput output, CompletableFuture<HolderLookup.Provider> lookupProvider) {
+        //#if MC>=260400
+        super(output, lookupProvider);
+        //#else
         super(output, lookupProvider, TouhouLittleMaid.MOD_ID);
+        //#endif
     }
 
     @Override

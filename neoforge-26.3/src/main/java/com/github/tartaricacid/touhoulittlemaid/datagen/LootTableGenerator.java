@@ -8,6 +8,7 @@ import com.github.tartaricacid.touhoulittlemaid.init.InitItems;
 import com.github.tartaricacid.touhoulittlemaid.loot.SetInitMaidOwnerFunction;
 import com.github.tartaricacid.touhoulittlemaid.util.IdentifierUtil;
 import com.google.common.collect.Sets;
+import net.minecraft.core.Holder;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.data.loot.BlockLootSubProvider;
 import net.minecraft.data.loot.EntityLootSubProvider;
@@ -194,8 +195,13 @@ public class LootTableGenerator {
         }
 
         @Override
+        //#if MC>=260400
+        protected Stream<Holder.Reference<EntityType<?>>> getKnownEntityTypes() {
+            return knownEntities.stream().map(EntityType::builtInRegistryHolder);
+        //#else
         protected Stream<EntityType<?>> getKnownEntityTypes() {
             return knownEntities.stream();
+        //#endif
         }
 
         @Override

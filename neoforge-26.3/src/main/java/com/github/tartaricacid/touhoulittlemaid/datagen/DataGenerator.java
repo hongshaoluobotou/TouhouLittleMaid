@@ -10,6 +10,9 @@ import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.fml.common.EventBusSubscriber;
 import net.neoforged.neoforge.common.data.DatapackBuiltinEntriesProvider;
 import net.neoforged.neoforge.data.event.GatherDataEvent;
+//#if MC>=260400
+import net.neoforged.neoforge.data.event.GatherDataRegistryEntriesEvent;
+//#endif
 
 import java.util.List;
 import java.util.Set;
@@ -18,6 +21,24 @@ import java.util.Set;
 public class DataGenerator {
     @SubscribeEvent
     public static void gatherData(GatherDataEvent.Client event) {
+    //#if MC>=260400
+        event.addProvider((output, lookup) -> new GlobalLootModifier(output, lookup, TouhouLittleMaid.MOD_ID));
+        event.addProvider((output, lookup) -> new TagBlock(output, lookup, TouhouLittleMaid.MOD_ID));
+        event.addProvider((output, lookup) -> new TagItem(output, lookup, TouhouLittleMaid.MOD_ID));
+        event.addProvider(TagEntity::new);
+        event.addProvider(TagDamage::new);
+        event.addProvider(TagTimeline::new);
+        event.addProvider(TagEnchantment::new);
+        event.addProvider(TagPaintingVariant::new);
+        event.addProvider(DataMapGenerator::new);
+    }
+
+    @SubscribeEvent
+    public static void gatherRegistries(GatherDataRegistryEntriesEvent event) {
+        var registries = event.gatherFor(TouhouLittleMaid.MOD_ID, "minecraft");
+        RegistryDataGenerator.register(registries);
+        registries
+    //#else
         var generator = event.getGenerator();
         var worldRegistries = event.getWorldLookupProvider();
         var reloadableRegistries = event.getReloadableLookupProvider();
@@ -29,6 +50,7 @@ public class DataGenerator {
 
         // Reloadable layer registries (advancements, loot tables, recipes)
         RegistrySetBuilder reloadableBuilder = new RegistrySetBuilder()
+    //#endif
                 .add(Registries.ADVANCEMENT, new AdvancementDataGen())
                 .add(Registries.LOOT_TABLE, new LootTableProvider(Set.of(),
                         List.of(
@@ -38,6 +60,7 @@ public class DataGenerator {
                                 new LootTableProvider.SubProviderEntry(LootTableGenerator.BlockLootTables::new, LootContextParamSets.BLOCK)
                         )))
                 .add(RecipeGenerator.create());
+        //#if MC<260400
         generator.addProvider(true, DatapackBuiltinEntriesProvider.forReloadableLayer(pack, "reloadable",
                 worldRegistries, reloadableRegistries, reloadableBuilder, Set.of("minecraft", TouhouLittleMaid.MOD_ID)));
 
@@ -57,5 +80,6 @@ public class DataGenerator {
         generator.addProvider(true, new TagPaintingVariant(pack, datapackProvider.getRegistryProvider()));
 
         generator.addProvider(true, new DataMapGenerator(pack, worldRegistries));
+        //#endif
     }
 }

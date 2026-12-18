@@ -26,7 +26,11 @@ public class TagItem extends ItemTagsProvider {
 
     public TagItem(PackOutput pOutput, CompletableFuture<HolderLookup.Provider> pLookupProvider,
                    String modId) {
+        //#if MC>=260400
+        super(pOutput, pLookupProvider);
+        //#else
         super(pOutput, pLookupProvider, modId);
+        //#endif
     }
 
 

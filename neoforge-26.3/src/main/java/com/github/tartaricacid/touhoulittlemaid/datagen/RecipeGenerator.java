@@ -17,7 +17,9 @@ import net.minecraft.data.recipes.RecipeCategory;
 import net.minecraft.data.recipes.RecipeOutput;
 import net.minecraft.data.recipes.RecipeProvider;
 import net.minecraft.tags.ItemTags;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.item.Item;
 import net.minecraft.world.item.Items;
 import net.minecraft.world.item.crafting.Recipe;
 import net.neoforged.neoforge.common.Tags;
@@ -25,6 +27,16 @@ import net.neoforged.neoforge.common.Tags;
 import java.util.Set;
 
 public class RecipeGenerator extends RecipeProvider {
+    //#if MC>=260400
+    private static final TagKey<Item> OBSIDIANS = Tags.BlockItems.OBSIDIANS.item();
+    private static final TagKey<Item> CHESTS_WOODEN = Tags.BlockItems.CHESTS_WOODEN.item();
+    private static final TagKey<Item> GLASS_PANES = Tags.BlockItems.GLASS_PANES.item();
+    //#else
+    private static final TagKey<Item> OBSIDIANS = Tags.Items.OBSIDIANS;
+    private static final TagKey<Item> CHESTS_WOODEN = Tags.Items.CHESTS_WOODEN;
+    private static final TagKey<Item> GLASS_PANES = Tags.Items.GLASS_PANES;
+    //#endif
+
     public RecipeGenerator(BootstrapContext<Recipe<?>> recipeOutput, BootstrapContext<Advancement> advancementOutput) {
         super(recipeOutput, advancementOutput);
     }
@@ -50,7 +62,7 @@ public class RecipeGenerator extends RecipeProvider {
         AltarRecipeBuilder.shapeless(items, InitItems.CAMERA.get())
                 .power(0.2F)
                 .requires(4, Items.QUARTZ_BLOCK)
-                .requires(2, Tags.Items.OBSIDIANS)
+                .requires(2, OBSIDIANS)
                 .save(recipeOutput);
 
         AltarRecipeBuilder.shapeless(items, InitItems.CHISEL.get())
@@ -80,7 +92,7 @@ public class RecipeGenerator extends RecipeProvider {
                 .power(0.2F)
                 .requires(Tags.Items.CROPS_NETHER_WART)
                 .requires(Tags.Items.DYES_ORANGE)
-                .requires(4, Tags.Items.OBSIDIANS)
+                .requires(4, OBSIDIANS)
                 .save(recipeOutput);
 
         AltarRecipeBuilder.shapeless(items, InitItems.EXTINGUISHER.get())
@@ -142,7 +154,7 @@ public class RecipeGenerator extends RecipeProvider {
 
         AltarRecipeBuilder.shapeless(items, InitItems.KAPPA_COMPASS.get())
                 .power(0.1F)
-                .requires(3, Tags.Items.OBSIDIANS)
+                .requires(3, OBSIDIANS)
                 .requires(Tags.Items.DYES_CYAN)
                 .requires(2, Tags.Items.DUSTS_REDSTONE)
                 .save(recipeOutput);
@@ -187,9 +199,9 @@ public class RecipeGenerator extends RecipeProvider {
                 .requires(ItemTags.PLANKS)
                 .requires(Tags.Items.DYES_RED)
                 .requires(ItemTags.PLANKS)
-                .requires(Tags.Items.OBSIDIANS)
+                .requires(OBSIDIANS)
                 .requires(Tags.Items.GEMS_DIAMOND)
-                .requires(Tags.Items.OBSIDIANS)
+                .requires(OBSIDIANS)
                 .save(recipeOutput);
 
         AltarRecipeBuilder.shapeless(items, InitItems.PINK_MAID_BED.get())
@@ -248,7 +260,7 @@ public class RecipeGenerator extends RecipeProvider {
 
         AltarRecipeBuilder.shapeless(items, InitItems.PICNIC_BASKET.get())
                 .power(0.2F)
-                .requires(Tags.Items.CHESTS_WOODEN)
+                .requires(CHESTS_WOODEN)
                 .requires(4, Items.BAMBOO)
                 .requires(ItemTags.WOOL_CARPETS)
                 .save(recipeOutput);
@@ -304,7 +316,7 @@ public class RecipeGenerator extends RecipeProvider {
         AltarRecipeBuilder.shapeless(items, InitItems.WIRELESS_IO.get())
                 .power(0.2F)
                 .requires(Tags.Items.ENDER_PEARLS)
-                .requires(Tags.Items.CHESTS_WOODEN)
+                .requires(CHESTS_WOODEN)
                 .requires(Items.HOPPER)
                 .save(recipeOutput);
 
@@ -352,7 +364,7 @@ public class RecipeGenerator extends RecipeProvider {
         AltarRecipeBuilder.shapeless(items, InitItems.SNACK_CABINET.get())
                 .power(0.1F)
                 .requires(3, ItemTags.PLANKS)
-                .requires(2, Tags.Items.GLASS_PANES)
+                .requires(2, GLASS_PANES)
                 .requires(Items.BARREL)
                 .save(recipeOutput);
 

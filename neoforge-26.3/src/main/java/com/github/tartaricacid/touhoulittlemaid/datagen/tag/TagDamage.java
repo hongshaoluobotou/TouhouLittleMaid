@@ -10,7 +10,11 @@ import java.util.concurrent.CompletableFuture;
 
 public class TagDamage extends DamageTypeTagsProvider {
     public TagDamage(PackOutput pOutput, CompletableFuture<HolderLookup.Provider> pLookupProvider) {
+        //#if MC>=260400
+        super(pOutput, pLookupProvider);
+        //#else
         super(pOutput, pLookupProvider, TouhouLittleMaid.MOD_ID);
+        //#endif
     }
 
     @Override
