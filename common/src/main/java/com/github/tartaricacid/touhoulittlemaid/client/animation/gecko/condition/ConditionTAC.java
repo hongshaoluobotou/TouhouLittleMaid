@@ -1,50 +1,34 @@
 package com.github.tartaricacid.touhoulittlemaid.client.animation.gecko.condition;
 
-import com.github.tartaricacid.touhoulittlemaid.compat.gun.common.GunCommonUtil;
-import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import net.minecraft.resources.Identifier;
-import net.minecraft.world.item.ItemStack;
-import org.apache.commons.lang3.StringUtils;
 
-import java.util.Set;
+import java.util.HashMap;
+import java.util.Map;
 
-import static com.github.tartaricacid.touhoulittlemaid.util.IdentifierUtil.isValid;
-
+/** 按枪械 ID 和动作匹配模型自带的动画，例如 tac:aim:fire$tacz:minigun。 */
 public class ConditionTAC {
-    private static final String EMPTY = "";
-
-    private final Set<String> nameTest = new ReferenceOpenHashSet<>();
-    private final Set<Identifier> idTest = new ReferenceOpenHashSet<>();
+    private final Map<Identifier, Map<String, String>> animations = new HashMap<>();
 
     public void addTest(String name) {
-        if (!name.startsWith("tac:") || !name.contains("$")) {
+        int separator = name.indexOf('$');
+        if (!name.startsWith("tac:") || separator <= 4 || separator == name.length() - 1) {
             return;
         }
-        String[] split = StringUtils.split(name, "$", 2);
-        if (split.length < 2) {
-            return;
-        }
-        String itemId = split[1];
-        if (isValid(itemId)) {
-            nameTest.add(name);
-            idTest.add(Identifier.parse(itemId));
+        Identifier id = Identifier.tryParse(name.substring(separator + 1));
+        if (id != null) {
+            animations.computeIfAbsent(id, _ -> new HashMap<>()).put(name.substring(0, separator), name);
         }
     }
 
-    public String doTest(ItemStack itemInHand, String prefix) {
-        if (itemInHand.isEmpty()) {
-            return EMPTY;
+    public String resolve(Identifier gunId, String action, String type) {
+        var overrides = animations.get(gunId);
+        if (overrides != null && overrides.containsKey(action)) {
+            return overrides.get(action);
         }
-        Identifier gunId = GunCommonUtil.getGunId(itemInHand);
-        if (gunId == null) {
-            return EMPTY;
-        }
-        if (idTest.contains(gunId)) {
-            String animationName = prefix.substring(0, prefix.length() - 1) + "$" + gunId;
-            if (nameTest.contains(animationName)) {
-                return animationName;
-            }
-        }
-        return EMPTY;
+        return action + switch (type) {
+            case "pistol" -> ":pistol";
+            case "rpg" -> ":rpg";
+            default -> ":rifle";
+        };
     }
 }

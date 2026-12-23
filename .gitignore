@@ -20,6 +20,7 @@ out
 # gradle
 build
 .gradle
+/.passkey.sh
 
 # other
 **/src/generated/resources/.cache
@@ -27,8 +28,9 @@ eclipse
 runs
 run
 src/test
-/fabric/logs/
-/neoforge/logs/
+/logs/
+/fabric*/logs/
+/neoforge*/logs/
 
 # Files from Forge MDK
 forge*changelog.txt

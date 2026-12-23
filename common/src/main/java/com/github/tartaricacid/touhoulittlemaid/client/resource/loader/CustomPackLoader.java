@@ -6,6 +6,7 @@ import com.github.tartaricacid.touhoulittlemaid.client.resource.accessor.Resourc
 import com.github.tartaricacid.touhoulittlemaid.client.resource.models.ChairModels;
 import com.github.tartaricacid.touhoulittlemaid.client.resource.models.MaidModels;
 import com.github.tartaricacid.touhoulittlemaid.client.sound.CustomSoundLoader;
+import com.github.tartaricacid.touhoulittlemaid.compat.gun.tacz.client.TaczHolster;
 import com.github.tartaricacid.touhoulittlemaid.geckolib3.geo.render.built.GeoLocatorType;
 import com.github.tartaricacid.touhoulittlemaid.util.IdentifierAdapter;
 import com.github.tartaricacid.touhoulittlemaid.util.ZipFileCheck;
@@ -64,6 +65,7 @@ public class CustomPackLoader {
     }
 
     private static void freezeRegistry() {
+        TaczHolster.registerLocators();
         GeoLocatorType.freeze();
     }
 

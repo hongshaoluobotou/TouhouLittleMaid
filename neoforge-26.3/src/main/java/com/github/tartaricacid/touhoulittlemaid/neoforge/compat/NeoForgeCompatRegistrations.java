@@ -1,10 +1,8 @@
 package com.github.tartaricacid.touhoulittlemaid.neoforge.compat;
 
 import com.github.tartaricacid.touhoulittlemaid.compat.aquaculture.AquacultureCompat;
-import com.github.tartaricacid.touhoulittlemaid.compat.gun.common.GunCommonUtil;
 import com.github.tartaricacid.touhoulittlemaid.compat.kaleidoscope.KaleidoscopeCompat;
 import com.github.tartaricacid.touhoulittlemaid.entity.ai.fishing.FishingTypeManager;
-import com.github.tartaricacid.touhoulittlemaid.entity.task.TaskManager;
 import com.github.tartaricacid.touhoulittlemaid.entity.task.crop.SpecialCropManager;
 
 /**
@@ -17,10 +15,9 @@ public final class NeoForgeCompatRegistrations {
     }
 
     /**
-     * 注册任务、作物与钓鱼类型的兼容项
+     * 注册作物与钓鱼类型的兼容项
      */
     public static void register() {
-        TaskManager.addExtraTaskRegistrar(GunCommonUtil::initAndAddTask);
         SpecialCropManager.addExtraHandlerRegistrar(KaleidoscopeCompat::addCropHandlers);
         FishingTypeManager.addExtraTypeRegistrar(AquacultureCompat::registerFishingType);
     }

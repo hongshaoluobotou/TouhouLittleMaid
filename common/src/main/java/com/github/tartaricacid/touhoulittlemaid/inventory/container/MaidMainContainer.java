@@ -1,14 +1,14 @@
 package com.github.tartaricacid.touhoulittlemaid.inventory.container;
 
-import com.github.tartaricacid.touhoulittlemaid.util.IdentifierUtil;
 import com.github.tartaricacid.touhoulittlemaid.api.backpack.ITriggerSlotChange;
 import com.github.tartaricacid.touhoulittlemaid.api.event.MaidBackpackChangeEvent;
 import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
-import com.github.tartaricacid.touhoulittlemaid.inventory.ItemStackContainer;
+import com.github.tartaricacid.touhoulittlemaid.inventory.handler.MaidBackpackHandler;
+import com.github.tartaricacid.touhoulittlemaid.item.BackpackLevel;
 import com.github.tartaricacid.touhoulittlemaid.platform.Platform;
-import com.github.tartaricacid.touhoulittlemaid.util.ItemsUtil;
-import net.minecraft.core.Direction;
+import com.github.tartaricacid.touhoulittlemaid.util.IdentifierUtil;
 import net.minecraft.resources.Identifier;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.entity.player.Player;
@@ -21,8 +21,6 @@ import net.minecraft.world.item.enchantment.EnchantmentHelper;
 import javax.annotation.Nullable;
 
 import static net.minecraft.world.inventory.InventoryMenu.*;
-import net.minecraft.world.Container;
-
 
 public abstract class MaidMainContainer extends AbstractMaidContainer {
     protected static final int PLAYER_INVENTORY_SIZE = 36;
@@ -113,18 +111,8 @@ public abstract class MaidMainContainer extends AbstractMaidContainer {
 
     protected void addMainDefaultInv() {
         // 默认背包
-        for (int i = 0; i < 6; i++) {
+        for (int i = 0; i < BackpackLevel.EMPTY_CAPACITY; i++) {
             addSlot(BackpackSlot.create(maid, i, 143 + 18 * i, 37));
-            // 最后一格给予特殊图标
-            if (i == 5) {
-                ItemStackContainer maidInv = maid.getMaidInv();
-                addSlot(new BackpackSlot(maid, i, 143 + 18 * i, 37) {
-                    @Override
-                    public Identifier getNoItemIcon() {
-                        return EMPTY_BACK_SHOW_SLOT;
-                    }
-                });
-            }
         }
     }
 
@@ -179,6 +167,23 @@ public abstract class MaidMainContainer extends AbstractMaidContainer {
 
         public static BackpackSlot create(EntityMaid maid, int index, int xPosition, int yPosition) {
             return new BackpackSlot(maid, index, xPosition, yPosition);
+        }
+
+        @Override
+        public boolean mayPlace(ItemStack stack) {
+            return this.container.canPlaceItem(this.getContainerSlot(), stack);
+        }
+
+        @Override
+        public int getMaxStackSize(ItemStack stack) {
+            // Shift 合并已有物品时，原版只检查槽位容量。
+            return this.mayPlace(stack) ? super.getMaxStackSize(stack) : 0;
+        }
+
+        @Override
+        @Nullable
+        public Identifier getNoItemIcon() {
+            return getContainerSlot() == MaidBackpackHandler.BACKPACK_ITEM_SLOT ? EMPTY_BACK_SHOW_SLOT : super.getNoItemIcon();
         }
 
         @Override

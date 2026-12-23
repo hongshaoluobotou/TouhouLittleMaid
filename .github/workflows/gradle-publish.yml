@@ -24,8 +24,66 @@ permissions:
   contents: write
 
 jobs:
+  tacz-contract:
+    name: TaCZ API Contract
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Set up JDK 25
+        uses: actions/setup-java@v5
+        with:
+          java-version: '25'
+          distribution: 'microsoft'
+
+      - name: Cache TaCZ Contract Gradle Files
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          key: tlm-tacz-contract-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.gradle*', '**/gradle.properties', '**/gradle-wrapper.properties') }}
+
+      - name: Collect TaCZ JARs
+        run: |
+          chmod +x ./gradlew
+          # Fabric 26.4 的契约配置同时收集两个补丁版本的 R1。
+          TACZ=refabricated ./gradlew :fabric-26.3:collectTaczContractJar :fabric-26.4:collectTaczContractJar
+          TACZ=modrinth ./gradlew :fabric-26.3:collectTaczContractJar
+          TACZ=updated ./gradlew :fabric-26.3:collectTaczContractJar :neoforge-26.3:collectTaczContractJar --max-workers=1
+
+      - name: Check TaCZ API Contract
+        shell: bash
+        run: |
+          mapfile -t jars < <(find fabric-26.3/build/tacz/contract fabric-26.4/build/tacz/contract neoforge-26.3/build/tacz/contract -type f -name '*.jar' | sort)
+          if [ "${#jars[@]}" -ne 6 ]; then
+            echo "Expected six TaCZ contract JARs, found ${#jars[@]}." >&2
+            exit 1
+          fi
+          printf 'TaCZ contract input %s\n' "${jars[@]}"
+          contract_jars=$(IFS=:; printf '%s' "${jars[*]}")
+          TACZ=off ./gradlew :fabric-26.3:test --tests '*TaczApiContractTest' "-Ptacz_contract_jars=$contract_jars"
+
+      - name: Upload TaCZ Contract Report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: tacz-contract-report
+          if-no-files-found: ignore
+          path: fabric-26.3/build/test-results/test/
+
   build:
     runs-on: ubuntu-latest
+    needs:
+      - tacz-contract
+    env:
+      TACZ: 'off'
 
     outputs:
       release-tag: snapshot-${{ steps.create_timestamp.outputs.timestamp }}
@@ -39,7 +97,15 @@ jobs:
         with:
           java-version: '25'
           distribution: 'microsoft'
-          cache: 'gradle'
+
+      - name: Cache Build Gradle Files
+        uses: actions/cache@v5
+        with:
+          path: |
+            ~/.gradle/caches
+            ~/.gradle/wrapper
+          # 发布构建使用新键，避开契约作业和旧的共享缓存。
+          key: tlm-build-gradle-v1-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('**/*.gradle*', '**/gradle.properties', '**/gradle-wrapper.properties') }}
 
       - name: Build with Gradle
         run: |
@@ -68,10 +134,26 @@ jobs:
           MAVEN_USERNAME: ${{ secrets.MAVEN_USERNAME }}
           MAVEN_PASSWORD: ${{ secrets.MAVEN_PASSWORD }}
         run: |
-          # 土豆服务器频繁 5xx：504 Gateway Time-out / 521 Origin Down，得多尝试
-          # 最多重试 10 次，失败后立即重试，单次最多 10 分钟，超时杀掉重试。
+          # 前五次在 CI 运行器上临时直连源站。URL 仍用域名，以保留 Host、SNI 和证书校验。
+          hosts_backup=$(mktemp)
+          cp /etc/hosts "$hosts_backup"
+          restore_hosts() {
+            if [ -f "$hosts_backup" ]; then
+              sudo cp "$hosts_backup" /etc/hosts
+              rm -f "$hosts_backup"
+            fi
+          }
+          trap restore_hosts EXIT
+          printf '\n47.117.138.23 maven.zaku.ltd\n' | sudo tee -a /etc/hosts > /dev/null
+
+          # 总共最多尝试十次。第六次起恢复正常 DNS，单次上传限时十分钟。
+          route=origin
           for attempt in $(seq 1 10); do
-            echo "===== Publish attempt ${attempt}/10 ====="
+            if [ "${attempt}" -eq 6 ]; then
+              restore_hosts
+              route=CDN
+            fi
+            echo "===== Publish attempt ${attempt}/10 (${route}) ====="
             rc=0
             timeout --kill-after=30s 10m ./gradlew :fabric-26.3:publishMavenJavaPublicationToZakuRepository :neoforge-26.3:publishMavenJavaPublicationToZakuRepository :fabric-26.4:publishMavenJavaPublicationToZakuRepository :neoforge-26.4:publishMavenJavaPublicationToZakuRepository -PmavenRevision="${GITHUB_SHA}" --no-daemon --max-workers=1 --console=plain || rc=$?
             if [ "${rc}" -eq 0 ]; then
@@ -89,9 +171,8 @@ jobs:
 
       - name: Rename Build Artifacts
         run: |
-          # 各 loader 与 MC 版本的产物分别位于对应模块的 build/libs。
-          # 发布 jar 去掉了 -all classifier，真正的 mod jar 文件名包含 loader 和 MC 版本。
-          # 把非 -sources 的 mod jar 重命名为含 snapshot 的名称（-sources 源码包保持原名）。
+          # 保留 Gradle 生成的加载器和游戏版本标签，例如 +mc26.4-26.4.1。
+          # 模组 JAR 加 -snapshot 后缀，源码包保留原名。
           for dir in neoforge-26.3/build/libs fabric-26.3/build/libs neoforge-26.4/build/libs fabric-26.4/build/libs; do
             [ -d "$dir" ] || continue
             for f in "$dir"/touhoulittlemaid-*-neoforge+mc*.jar "$dir"/touhoulittlemaid-*-fabric+mc*.jar; do
@@ -100,7 +181,6 @@ jobs:
               mv "$f" "${f%.jar}-snapshot.jar"
             done
           done
-          # 查看一下结果，方便在日志里调试
           ls -R neoforge-26.3/build/libs fabric-26.3/build/libs neoforge-26.4/build/libs fabric-26.4/build/libs
 
       - name: Create timestamp

@@ -26,6 +26,7 @@ import com.github.tartaricacid.touhoulittlemaid.network.NetworkHandler;
 import com.github.tartaricacid.touhoulittlemaid.network.message.SendEffectPackage;
 import com.github.tartaricacid.touhoulittlemaid.world.backups.MaidBackupsManager;
 import com.github.tartaricacid.touhoulittlemaid.world.data.MaidWorldData;
+import com.github.tartaricacid.touhoulittlemaid.compat.gun.tacz.TaczCompat;
 import com.github.tartaricacid.touhoulittlemaid.compat.ysm.YsmCompat;
 import com.github.tartaricacid.touhoulittlemaid.compat.ysm.event.YsmMaidClientTickEvent;
 import com.github.tartaricacid.touhoulittlemaid.network.message.SyncYsmMaidDataPackage;
@@ -60,6 +61,7 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.entity.schedule.Activity;
 import net.minecraft.world.entity.vehicle.boat.Boat;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Explosion;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.ServerLevelAccessor;
 import net.minecraft.world.level.pathfinder.Path;
@@ -80,7 +82,6 @@ import java.util.Stack;
 
 import static com.github.tartaricacid.touhoulittlemaid.config.ServerConfig.MAID_AI_TIME_DEBUG;
 import static com.github.tartaricacid.touhoulittlemaid.entity.ai.brain.MaidBrain.BRAIN_PROVIDER;
-import static com.github.tartaricacid.touhoulittlemaid.inventory.handler.MaidBackpackHandler.BACKPACK_ITEM_SLOT;
 
 public class EntityMaid extends MaidManagerHost implements CrossbowAttackMob {
     public static final Identifier ENTITY_ID = IdentifierUtil.modLoc("maid");
@@ -325,6 +326,12 @@ public class EntityMaid extends MaidManagerHost implements CrossbowAttackMob {
     }
 
     @Override
+    public boolean ignoreExplosion(Explosion explosion) {
+        // TaCZ 在伤害结算后单独施加击退，必须在爆炸筛选实体时排除女仆。
+        return TaczCompat.isBullet(explosion.getDirectSourceEntity()) || super.ignoreExplosion(explosion);
+    }
+
+    @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         return combatManager.hurtServer(level, source, amount, super::hurtServer);
     }
@@ -509,10 +516,6 @@ public class EntityMaid extends MaidManagerHost implements CrossbowAttackMob {
 
         // 因为原版的无敌状态不会自动同步，故需要在这里手动设置同步
         this.setSyncInvulnerable(this.isInvulnerable());
-
-        // 背包内的装饰栏有特殊渲染效果，需要手动同步到客户端
-        ItemStack backpackItem = itemManager.getMaidInv().getItem(BACKPACK_ITEM_SLOT);
-        this.setBackpackShowItem(backpackItem);
 
         // 离线单人改名后，未加载区块的女仆在登录时未被 OwnerUuidRemapper 扫到，这里读档时懒重映射一次。
         com.github.tartaricacid.touhoulittlemaid.util.OwnerUuidRemapper.remapEntityOnLoad(this);

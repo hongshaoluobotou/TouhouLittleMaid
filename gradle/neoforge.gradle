@@ -1,9 +1,10 @@
 
 def minecraft263 = preprocessTarget.mc == 260300
-def targetMinecraftVersion = minecraft263 ? project.minecraft_version : project.minecraft_version_264
-def targetMinecraftVersionRange = minecraft263 ? project.minecraft_version_range : project.minecraft_version_range_264
-def targetNeoVersion = minecraft263 ? project.neo_version : project.neo_version_264
-def targetNeoVersionRange = minecraft263 ? project.neo_version_range : project.neo_version_range_264
+def targetMinecraftVersion = project.minecraft_version
+def minecraftVersionLabel = project.findProperty('minecraft_version_label') ?: targetMinecraftVersion
+def targetMinecraftVersionRange = project.minecraft_version_range
+def targetNeoVersion = project.neo_version
+def targetNeoVersionRange = project.neo_version_range
 def runtimeModConfiguration = minecraft263 ? 'implementation' : 'compileOnly'
 def generatedResources = minecraft263
         ? rootProject.file('common/src/generated/resources')
@@ -14,7 +15,7 @@ base {
     archivesName = 'touhoulittlemaid'
 }
 
-version = "${mod_version}-neoforge+mc${targetMinecraftVersion}"
+version = "${mod_version}-neoforge+mc${minecraftVersionLabel}"
 ext.mavenArtifactId = minecraft263 ? 'touhoulittlemaid-neoforge' : 'touhoulittlemaid-neoforge-26.4'
 
 neoForge {
@@ -106,6 +107,8 @@ configurations {
         extendsFrom mcLib
     }
 }
+
+apply from: rootProject.file('gradle/tacz.gradle')
 
 dependencies {
     annotationProcessor project(':maid-manager-codegen')
@@ -335,6 +338,7 @@ publishing {
                 classifier = null
                 builtBy shadowJar
             }
+            artifact(tasks.named('sourcesJar'))
         }
     }
     repositories {

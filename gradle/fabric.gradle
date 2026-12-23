@@ -1,13 +1,14 @@
 def minecraft263 = preprocessTarget.mc == 260300
-def targetMinecraftVersion = minecraft263 ? project.minecraft_version : project.minecraft_version_264
-def targetLoaderVersion = minecraft263 ? project.fabric_loader_version : project.fabric_loader_version_264
-def targetFabricApiVersion = minecraft263 ? project.fabric_api_version : project.fabric_api_version_264
+def targetMinecraftVersion = project.minecraft_version
+def minecraftVersionLabel = project.findProperty('minecraft_version_label') ?: targetMinecraftVersion
+def targetLoaderVersion = project.fabric_loader_version
+def targetFabricApiVersion = project.fabric_api_version
 
 base {
     archivesName = 'touhoulittlemaid'
 }
 
-version = "${mod_version}-fabric+mc${targetMinecraftVersion}"
+version = "${mod_version}-fabric+mc${minecraftVersionLabel}"
 ext.mavenArtifactId = minecraft263 ? 'touhoulittlemaid-fabric' : 'touhoulittlemaid-fabric-26.4'
 
 loom {
@@ -33,6 +34,8 @@ configurations {
         extendsFrom mcLib
     }
 }
+
+apply from: rootProject.file('gradle/tacz.gradle')
 
 dependencies {
     minecraft "com.mojang:minecraft:${targetMinecraftVersion}"
@@ -291,6 +294,11 @@ tasks.named('sourcesJar') {
     exclude 'fabric.mod.json'
     exclude 'quilt.mod.json'
     exclude 'META-INF/services/**'
+}
+
+shadow {
+    // Maven 使用已经内联依赖的 Loom 主包，build/shadow 下的中间包仅供构建使用。
+    addShadowVariantIntoJavaComponent = false
 }
 
 publishing {

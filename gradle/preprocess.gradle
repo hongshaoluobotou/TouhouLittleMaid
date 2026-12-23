@@ -1,5 +1,14 @@
 def target = project.ext.preprocessTarget
 def generatedRoot = layout.buildDirectory.dir('preprocessed/main')
+def sources = ['common', target.sourceLoader]
+
+// 两个加载器共用 Minecraft 版本覆盖。复用低版本加载器源码的目标可在本项目 src/main/java 覆盖整文件。
+def overlayDir = { String source ->
+    if (source == target.sourceLoader && source != project.name) {
+        return project.file('src/main/java')
+    }
+    return rootProject.file("${source}/src/main/java${target.overlay}")
+}
 
 // 26.4 的 runData 输出在 build 下。干净检出时复用已提交的数据，两个版本仅防冻标签改名。
 def sharedData = rootProject.file('common/src/generated/resources')
@@ -30,12 +39,11 @@ def preprocessJava = tasks.register('preprocessJava', rootProject.preprocessTask
     mapping = sourceMappings
     remapClasspath.from(files())
 
-    def sources = ['common', target.sourceLoader]
     sources.each { source ->
         entry(
                 files(rootProject.file("${source}/src/main/java")),
                 generatedRoot.get().dir(source).asFile,
-                rootProject.file("${source}/src/main/java${target.overlay}")
+                overlayDir(source)
         )
     }
 }
@@ -43,8 +51,8 @@ def preprocessJava = tasks.register('preprocessJava', rootProject.preprocessTask
 ext.preprocessedSource = { String source -> generatedRoot.get().dir(source).asFile }
 ext.preprocessedMainSources = { ->
     // ReplayMod skips files replaced by an overlay. Compile the replacements directly.
-    ['common', target.sourceLoader].collectMany { source ->
-        [preprocessedSource(source), rootProject.file("${source}/src/main/java${target.overlay}")]
+    sources.collectMany { source ->
+        [preprocessedSource(source), overlayDir(source)]
     }
 }
 

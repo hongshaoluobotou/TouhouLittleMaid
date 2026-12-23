@@ -3,7 +3,7 @@ package com.github.tartaricacid.touhoulittlemaid.client.animation.gecko;
 import com.github.tartaricacid.touhoulittlemaid.client.animation.gecko.condition.*;
 import com.github.tartaricacid.touhoulittlemaid.client.animation.gecko.controller.IAnimationPredicate;
 import com.github.tartaricacid.touhoulittlemaid.client.entity.GeckoMaidEntity;
-import com.github.tartaricacid.touhoulittlemaid.compat.gun.common.GunClientUtil;
+import com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.state.EntityMaidRenderState;
 import com.github.tartaricacid.touhoulittlemaid.entity.item.EntityChair;
 import com.github.tartaricacid.touhoulittlemaid.entity.item.EntitySit;
 import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
@@ -28,7 +28,6 @@ import org.jetbrains.annotations.NotNull;
 
 import javax.annotation.Nonnull;
 import javax.annotation.Nullable;
-import java.util.Objects;
 
 public final class AnimationManager {
     public static final IAnimationPredicate<?> EMPTY = e -> PlayState.STOP;
@@ -89,8 +88,14 @@ public final class AnimationManager {
                 if (state.getPredicate().test(maid, event)) {
                     String animationName = state.getAnimationName();
                     LoopType loopType = state.getLoopType();
-                    PlayState gunMainAnimation = GunClientUtil.playGunMainAnimation(maid, event, animationName, loopType);
-                    return Objects.requireNonNullElseGet(gunMainAnimation, () -> playAnimation(event, animationName, loopType));
+                    var renderState = (EntityMaidRenderState) event.getRenderState();
+                    if (renderState.gunPose != null && !renderState.playerVehicle) {
+                        String gunAnimation = "tac:" + animationName;
+                        if (event.getAnimatableEntity().getAnimation(gunAnimation) != null) {
+                            return playAnimation(event, gunAnimation, loopType);
+                        }
+                    }
+                    return playAnimation(event, animationName, loopType);
                 }
             }
         }
@@ -126,9 +131,20 @@ public final class AnimationManager {
         EntityMaid maid = event.getAnimatableEntity().getMaid();
         if (!maid.isSwinging() && !maid.isUsingItem()) {
             ItemStack mainHandItem = maid.getItemInHand(InteractionHand.MAIN_HAND);
-            PlayState gunHoldAnimation = GunClientUtil.playGunHoldAnimation(mainHandItem, event);
-            if (gunHoldAnimation != null) {
-                return gunHoldAnimation;
+            var state = (EntityMaidRenderState) event.getRenderState();
+            var pose = state.gunPose;
+            if (pose != null) {
+                var gun = pose.gun();
+                if (state.playerVehicle || gun.type().isEmpty()) {
+                    return PlayState.STOP;
+                }
+                var condition = event.getAnimatableEntity().getGeckoContainer().conditionManager().tac;
+                String action = pose.selectHoldAnimation(event.getLimbSwingAmount());
+                boolean newShot = event.getAnimatableEntity().getStateTracker().updateShotCooldown(gun.shotCooldown());
+                if (newShot && action.endsWith(":fire")) {
+                    event.getCodedController().indicateReload();
+                }
+                return playLoopAnimation(event, condition.resolve(gun.id(), action, gun.type()));
             }
             if (mainHandItem.is(Items.CROSSBOW) && CrossbowItem.isCharged(mainHandItem)) {
                 return playAnimation(event, "hold_mainhand:charged_crossbow", LoopType.LOOP);

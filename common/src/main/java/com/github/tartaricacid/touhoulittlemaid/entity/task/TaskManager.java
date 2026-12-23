@@ -45,7 +45,7 @@ public final class TaskManager {
         manager.add(new TaskDanmakuAttack());
         manager.add(new TaskTridentAttack());
 
-        // 枪械类模组兼容：注册较早的任务由加载器通过 CompatTaskRegister 追加
+        // 在常规工作任务之前追加兼容模组的战斗任务
         for (java.util.function.Consumer<TaskManager> register : EXTRA_TASK_REGISTRARS) {
             register.accept(manager);
         }

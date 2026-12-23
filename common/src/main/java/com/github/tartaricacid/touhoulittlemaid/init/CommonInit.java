@@ -6,6 +6,7 @@ import com.github.tartaricacid.touhoulittlemaid.ai.agent.skill.SkillLoader;
 import com.github.tartaricacid.touhoulittlemaid.ai.agent.tool.ToolRegister;
 import com.github.tartaricacid.touhoulittlemaid.ai.service.SerializerRegister;
 import com.github.tartaricacid.touhoulittlemaid.block.multiblock.MultiBlockManager;
+import com.github.tartaricacid.touhoulittlemaid.compat.gun.tacz.TaczCompat;
 import com.github.tartaricacid.touhoulittlemaid.compat.ysm.YsmCompat;
 import com.github.tartaricacid.touhoulittlemaid.debug.target.DebugMaidManager;
 import com.github.tartaricacid.touhoulittlemaid.entity.ai.brain.ExtraMaidBrainManager;
@@ -68,6 +69,7 @@ public final class CommonInit {
         setup = true;
 
         YsmCompat.init();
+        TaczCompat.init();
         ServerCustomPackLoader.reloadPacks();
 
         TouhouLittleMaid.EXTENSIONS = AnnotatedInstanceUtil.getModExtensions();

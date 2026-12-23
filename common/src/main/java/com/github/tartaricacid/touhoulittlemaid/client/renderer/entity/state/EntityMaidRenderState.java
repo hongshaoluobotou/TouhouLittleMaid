@@ -7,6 +7,9 @@ import com.github.tartaricacid.touhoulittlemaid.client.model.bedrock.EntityMaidM
 import com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.gecko.GeckoMaidRenderData;
 import com.github.tartaricacid.touhoulittlemaid.client.resource.models.SpecialMaidModelResolver;
 import com.github.tartaricacid.touhoulittlemaid.client.resource.pojo.MaidModelInfo;
+import com.github.tartaricacid.touhoulittlemaid.compat.gun.tacz.TaczCompat;
+import com.github.tartaricacid.touhoulittlemaid.compat.gun.tacz.client.TaczGunPose;
+import com.github.tartaricacid.touhoulittlemaid.compat.gun.tacz.client.TaczHolster;
 import com.github.tartaricacid.touhoulittlemaid.compat.simplehats.SimpleHatsCompat;
 import com.github.tartaricacid.touhoulittlemaid.compat.ysm.YsmCompat;
 import com.github.tartaricacid.touhoulittlemaid.config.subconfig.MaidConfig;
@@ -183,6 +186,8 @@ public class EntityMaidRenderState extends HumanoidRenderState {
      * 装饰栏，物品
      */
     public final ItemStackRenderState backItem = new ItemStackRenderState();
+    public @Nullable TaczGunPose gunPose;
+    public @Nullable TaczHolster gunHolster;
     /**
      * 游戏时间，用于一些仅根据时间变化的动画或渲染效果
      */
@@ -238,6 +243,8 @@ public class EntityMaidRenderState extends HumanoidRenderState {
         headBlock.clear();
         simpleHat.clear();
         backItem.clear();
+        gunPose = null;
+        gunHolster = null;
 
         gameTime = 0;
         dimension = null;
@@ -290,6 +297,7 @@ public class EntityMaidRenderState extends HumanoidRenderState {
     }
 
     private static void extractBehaviorState(EntityMaid maid, EntityMaidRenderState state) {
+        state.gunPose = TaczGunPose.extract(maid);
         state.playerVehicle = maid.getVehicle() instanceof Player;
         state.sitting = maid.isMaidInSittingPose();
         state.swingTime = maid.getSwingAnimation(0);
@@ -401,11 +409,16 @@ public class EntityMaidRenderState extends HumanoidRenderState {
         state.showBackpack = maid.getConfigManager().isShowBackpack();
         state.backpack = state.showBackpack ? maid.getMaidBackpackType() : BackpackManager.getEmptyBackpack();
 
-        ItemStack showItem = maid.getBackpackShowItem();
-        // 只有工具类物品才会显示在背部
-        if (showItem.has(DataComponents.TOOL)) {
-            itemModelResolver.updateForLiving(state.backItem, showItem, ItemDisplayContext.FIXED, maid);
+        if (!maid.getConfigManager().isShowBackItem() || state.modelInfo == null || !state.modelInfo.isShowBackpack()) {
+            return;
         }
+        ItemStack showItem = maid.getBackpackShowItem();
+        if (TaczCompat.isGun(showItem)) {
+            state.gunHolster = "pistol".equals(TaczCompat.gunType(showItem)) ? TaczHolster.PISTOL : TaczHolster.RIFLE;
+        } else if (!showItem.has(DataComponents.TOOL)) {
+            return;
+        }
+        itemModelResolver.updateForLiving(state.backItem, showItem, ItemDisplayContext.FIXED, maid);
     }
 
     @SuppressWarnings("unchecked")

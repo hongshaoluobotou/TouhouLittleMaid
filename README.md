@@ -6,22 +6,29 @@
 
 ## 运行需求
 
-请按 Minecraft 版本和加载器选择对应的模组文件，使用 Java 25。下表列出 Fabric Loader 最低版本及构建时使用的 Fabric API 和 NeoForge 版本。
+### 选择下载文件
 
-| Minecraft | Fabric Loader | Fabric API | NeoForge |
+按游戏版本和加载器选择 [Releases](https://github.com/hongshaoluobotou/TouhouLittleMaid/releases) 中的 JAR。快照下载 `-snapshot.jar`，`-sources.jar` 是源码包。
+
+| Minecraft | Fabric 文件名标记 | NeoForge 文件名标记 |
+|---|---|---|
+| 26.3 | `fabric+mc26.3` | `neoforge+mc26.3` |
+| 26.4、26.4.1 | `fabric+mc26.4-26.4.1` | `neoforge+mc26.4-26.4.1` |
+
+### 安装前置
+
+| Minecraft | Fabric Loader 最低版本 | Fabric API 参考版本 | NeoForge 参考版本 |
 |---|---|---|---|
-| 26.3 | ≥ 0.19.5 | 0.161.0+26.3 | 26.3.0.101 |
-| 26.4 / 26.4.1 | ≥ 0.20.1 | 0.169.3+26.4.1 | 26.4.1.0-beta |
-
-26.4 和 26.4.1 共用同一加载器的 JAR。请按游戏版本安装对应的加载器和 Fabric API。26.4 的 NeoForge 至少需要 26.4.0.34-beta。
+| 26.3 | 0.19.5 | `0.161.0+26.3` | `26.3.0.101` |
+| 26.4 | 0.20.1 | `0.169.3+26.4` | `26.4.0.34-beta`（最低） |
+| 26.4.1 | 0.20.1 | `0.170.0+26.4.1` | `26.4.1.0-beta` |
 
 模型包放在游戏目录的 `tlm_custom_pack/`，也可使用游戏内模型下载界面。AI 对话需要自行配置服务与密钥，可能产生第三方服务费用；不配置不影响普通女仆玩法。
 
 ## 模组联动
 
-✓ 表示 TLM 已接入该联动或支持相应的通用交互，且有对应版本的模组包。— 表示尚未接入或未查到对应版本的发布包。实机验证范围见备注。
 
-本分支：[仓库](https://github.com/hongshaoluobotou/TouhouLittleMaid) · [Releases](https://github.com/hongshaoluobotou/TouhouLittleMaid/releases)
+本分支的[源码仓库](https://github.com/hongshaoluobotou/TouhouLittleMaid)
 
 | 模组 | fabric-26.3 | neoforge-26.3 | fabric-26.4 | neoforge-26.4 | 备注 |
 |---|:---:|:---:|:---:|:---:|---|
@@ -34,7 +41,7 @@
 | Cloth Config | ✓ | ✓ | ✓ | ✓ | 可视化配置界面，Fabric 版已内置 · [Modrinth](https://modrinth.com/mod/cloth-config) · [源码](https://github.com/shedaniel/ClothConfig) |
 | Simple Hats | ✓ | ✓ | — | — | Bedrock / Gecko 女仆帽子；YSM 不作同等保证 · [Modrinth](https://modrinth.com/mod/simple-hats) · [源码](https://github.com/fonnymunkey/SimpleHats) |
 | PatPat | ✓ | ✓ | — | — | Gecko 自绘摸头已接入，YSM 自绘分支未接入 · [Modrinth](https://modrinth.com/mod/patpat) · [源码](https://github.com/LopyMine/PatPat) |
-| Iris | ✓ | - | ✓ | — | 光影兼容处理，效果依光影包与环境而定 · [Modrinth](https://modrinth.com/mod/iris) · [源码](https://github.com/IrisShaders/Iris) |
+| Iris | ✓ | — | ✓ | — | 光影兼容处理，效果依光影包与环境而定 · [Modrinth](https://modrinth.com/mod/iris) · [源码](https://github.com/IrisShaders/Iris) |
 | Inventory Profiles Next | ✓ | ✓ | — | — | 女仆界面适配 · [Modrinth](https://modrinth.com/mod/inventory-profiles-next) · [源码](https://codeberg.org/Inventory-Profiles-Next-Mod/IPN) |
 | Curios | — | ✓ | — | ✓ | 女仆饰品槽；不代表 Accessories / Trinkets 已适配 · [Modrinth](https://modrinth.com/mod/curios) · [源码](https://github.com/TheIllusiveC4/Curios) |
 | Sophisticated Backpacks | — | ✓ | — | — | 背包识别与相关交互 · [Modrinth](https://modrinth.com/mod/sophisticated-backpacks) · [源码](https://github.com/P3pp3rF1y/SophisticatedBackpacks) |
@@ -45,7 +52,7 @@
 | Iron Chests（26.3 社区版） | ✓ | ✓ | — | — | 通用容器访问；需 Iron Core 前置，不要误下旧上游版 · [社区 Releases](https://github.com/4nner/IronChests/releases) · [移植源码](https://github.com/4nner/IronChests) |
 | KubeJS | — | — | — | — | 旧版专用联动未恢复 · [Modrinth](https://modrinth.com/mod/kubejs) · [源码](https://github.com/KubeJS-Mods/KubeJS) |
 | Rhino | — | — | — | — | 旧版专用联动未恢复 · [Modrinth](https://modrinth.com/mod/rhino) · [源码](https://github.com/KubeJS-Mods/Rhino) |
-| TaCZ | — | — | — | — | 旧版专用联动未恢复 · [Modrinth](https://modrinth.com/mod/timeless-and-classics-zero) · [源码](https://github.com/MCModderAnchor/TACZ) |
+| TaCZ（仅第三方移植） | ✓ | ✓ | ✓ | — | 女仆持枪、自动换弹、友伤保护与模型动画。Fabric 26.4 和 26.4.1 请安装对应的 TaCZ Refabricated R1 发布包。见[移植版与联调命令](docs/maintenance/compat.md#tacz-联调) |
 | Superb Warfare | — | — | — | — | 旧版专用联动未恢复 · [Modrinth](https://modrinth.com/mod/superb-warfare) · [源码](https://github.com/Mercurows/SuperbWarfare) |
 | Just More Cakes! | — | — | — | — | 旧版专用联动未恢复 · [Modrinth](https://modrinth.com/mod/just-more-cakes) · [源码](https://github.com/MincraftEinstein/JustMoreCakes) |
 | Create / Ponder | — | — | — | — | 旧版专用联动未恢复 · [Modrinth](https://modrinth.com/mod/create) · [Create 源码](https://github.com/Creators-of-Create/Create) · [Ponder](https://github.com/Creators-of-Create/Ponder) |
@@ -58,14 +65,12 @@
 | Trinkets | — | — | — | — | 不等同于 NeoForge Curios 支持 · [Modrinth](https://modrinth.com/mod/trinkets) · [源码](https://github.com/emilyalexandra/trinkets) |
 
 <details>
-<summary><strong>Fabric：Carpet 系列适配</strong></summary>
+<summary><strong>fabric-carpet 系列适配</strong></summary>
 
-Carpet 假人可以与女仆交互、驯服女仆。下表 26.3 列记录实测组合，26.4 列按上游是否提供适用于 Minecraft 26.4 正式版的模组包标记，尚未逐项实测。
-
+乱写的
 | 模组 | fabric-26.3 | neoforge-26.3 | fabric-26.4 | neoforge-26.4 | 备注 |
 |---|:---:|:---:|:---:|:---:|---|
 | Carpet | ✓ | — | ✓ | — | 26.3 用 `26.3+v260915`，26.4 用 `26.4+v261209` · [源码／发布](https://github.com/gnembon/fabric-carpet) |
-| CarpetGUI | ✓ | — | — | — | 26.3 用 `2.0.0` · [源码／发布](https://github.com/hotpad100c/carpetgui) |
 | TIS Addition | ✓ | — | ✓ | — | 26.3 用 `1.84.0`，26.4 用 `1.85.0` · [源码／发布](https://github.com/TISUnion/Carpet-TIS-Addition) · [官网](https://carpet.tis.world) |
 | AMS Addition | ✓ | — | ✓ | — | 26.3 用 `26.3`，26.4 用 `26.4` · [源码／发布](https://github.com/Minecraft-AMS/Carpet-AMS-Addition) · [官网](https://minecraft-ams.github.io/carpetamsaddition/) |
 | GUGU Addition | ✓ | — | — | — | 26.3 用 `1.1.3` · [Modrinth](https://modrinth.com/mod/carpet-gugu-addition) · [源码](https://github.com/DaCong114514qwq/Carpet-GUGU-Addition) |
@@ -88,11 +93,11 @@ Carpet 假人可以与女仆交互、驯服女仆。下表 26.3 列记录实测�
 
 - REI 建议只放客户端，放服务器日志会不美观
 - REI / EMI 的支持范围以祭坛等现存界面为准，旧版本已移除的容器功能不会凭安装配方查看器恢复。
-- 模型、帽子、摸头、光影等视觉组合仍需实际进游戏验证；若出问题，先关闭光影并只保留 TLM 与必要前置复现。
+- 模型、帽子、摸头、光影等视觉组合实际进游戏尚未全验证；出BUG，请提issue
 
 ## 一些摘要
 
 - GLFW → SDL3
 - 直接 OpenGL 状态调用 → Minecraft Blaze3D / RenderPipeline
-- **即时绘制 → extract / submit**：模型、特效与 GUI 适配新渲染提交方式。
-- **共享逻辑与加载器适配**。Fabric 和 NeoForge 共用核心代码，按 Minecraft 26.3 和 26.4 的 API 差异分别构建。
+- 即时绘制 → extract / submit：模型、特效与 GUI 适配新渲染提交方式。
+- 用preprocessor共享逻辑与加载器适配，不过后面可能会改 https://github.com/jaredlll08/MultiLoader-Template 因为preprocessor多版本折腾起来太麻烦了。Fabric 和 NeoForge 共用核心代码，各自构建 26.3 和 26.4-26.4.1 两份产物。

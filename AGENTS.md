@@ -18,13 +18,14 @@
 
 模组 ID 为 `touhou_little_maid`，Java 基包为 `com.github.tartaricacid.touhoulittlemaid`。
 四个构建目标为 `fabric-26.3`、`neoforge-26.3`、`fabric-26.4`、`neoforge-26.4`。
-版本和依赖以 [gradle.properties](gradle.properties)、各目标的 `build.gradle` 和 [加载器脚本](gradle/) 为准。
+两个 `26.4` 目标各自覆盖 Minecraft 26.4 和 26.4.1，项目名、任务路径和运行目录均使用 `26.4`。
+根目录的 [gradle.properties](gradle.properties) 保存模组信息和公共构建配置。Minecraft 与加载器版本写在各目标自己的 `gradle.properties`，每个目标使用相同的属性名。共用的依赖声明由 [加载器脚本](gradle/) 读取。
 
 | 改动 | 源文件位置 |
 | --- | --- |
 | 共享逻辑 | `common/src/main/java/`，禁止导入 `net.neoforged` 或 `net.fabricmc`。`common/` 是源码目录，不是 Gradle 子项目 |
 | 加载器逻辑 | `fabric-26.3/src/main/java/` 或 `neoforge-26.3/src/main/java/`，同一加载器的两个版本共用 |
-| 版本差异 | 小范围沿用 `//#if MC<260400`、`//#else`、`//#endif`，包括差异 import。整文件覆盖放在 `common/` 或对应 26.3 加载器模块的 `src/main/java263/`、`src/main/java264/` |
+| 版本差异 | 小范围沿用 `//#if MC<260400`、`//#else`、`//#endif`，包括差异 import。两端共用的整文件覆盖放在 `common/src/main/java263/` 或 `common/src/main/java264/`。仅供某个 26.4 加载器目标使用的 Java 文件放进该目标的 `src/main/java/` |
 | 手写资源 | `common/src/main/resources/` 放共享资源。加载器的 Mixin 配置、`META-INF/services/` 等放在对应 26.3 模块的 `src/main/resources/`，26.4 会复用 |
 | 版本专属资源 | 各目标单独维护 Fabric 的 `fabric.mod.json` 和 `.accesswidener`，或 NeoForge 的 `META-INF/neoforge.mods.toml` 和 `META-INF/accesstransformer.cfg` |
 | 回归测试 | 四个目标共用 `common/src/regressionTest/java/`，两个 Fabric 目标还共用 `fabric-26.3/src/regressionTest/java/` |
@@ -70,6 +71,8 @@
 
 ## 生成与打包
 
+- 产物在各目标的 `build/libs/` 下。两个共用目标的 `minecraft_version_label=26.4-26.4.1` 用于主包、源码包和 Maven 发布版本。`minecraft_version` 决定实际的构建依赖与联调环境。
+- 四个 Maven 坐标均发布主包和 `-sources.jar`。Fabric 的 `build/shadow/` 仅存放供 Loom 合并的中间包。
 - 缺少 `MaidManagers`、`MaidManagerBootstrap`、`MaidManagerHost` 时运行目标的 `compileJava`。`MaidManagerDefGenerator` 读取 `@MaidManagerDef`，写入目标的 `build/generated/sources/annotationProcessor/java/main/`。
 - 数据提供器放在 `datagen/`，运行时重载逻辑放在 `datapack/`。26.3 的 `runData` 写入 `common/src/generated/resources/`，26.4 写入根目录的 `build/generated/resources/26.4/`。26.4 缺少生成的 `immune_to_freezing.json` 时回退到共享数据，并在处理资源时重命名防冻标签。
 - 新增物品标签时同步补齐 `zh_cn.json` 和 `en_us.json` 的 `tag.item.<namespace>.<path>`，路径中的 `/` 换成 `.`。

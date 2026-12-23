@@ -7,6 +7,8 @@ import net.minecraft.world.entity.LivingEntity;
 public class GeckoMaidStateTracker<T extends LivingEntity> extends EntityStateTracker<T> {
     private ImmersiveMelodiesCompat.ImmersiveMelodiesData imData = new ImmersiveMelodiesCompat.ImmersiveMelodiesData();
 
+    private long previousShotCooldown;
+
     public GeckoMaidStateTracker(T entity) {
         super(entity);
     }
@@ -14,6 +16,14 @@ public class GeckoMaidStateTracker<T extends LivingEntity> extends EntityStateTr
     @Override
     public void reset() {
         super.reset();
+        previousShotCooldown = 0;
+    }
+
+    /** 全自动射击可能在上一发冷却归零前同步下一发。 */
+    public boolean updateShotCooldown(long cooldown) {
+        boolean newShot = cooldown > previousShotCooldown;
+        previousShotCooldown = cooldown;
+        return newShot;
     }
 
     @Override

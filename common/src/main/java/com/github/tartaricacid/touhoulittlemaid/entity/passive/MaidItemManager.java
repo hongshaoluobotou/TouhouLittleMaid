@@ -10,6 +10,8 @@ import com.github.tartaricacid.touhoulittlemaid.entity.item.EntityTombstone;
 import com.github.tartaricacid.touhoulittlemaid.init.InitAttribute;
 import com.github.tartaricacid.touhoulittlemaid.init.InitTrigger;
 import com.github.tartaricacid.touhoulittlemaid.inventory.handler.BaubleItemHandler;
+import com.github.tartaricacid.touhoulittlemaid.inventory.handler.MaidBackpackHandler;
+import com.github.tartaricacid.touhoulittlemaid.item.BackpackLevel;
 import com.github.tartaricacid.touhoulittlemaid.item.ItemFilm;
 import com.github.tartaricacid.touhoulittlemaid.mixin.accessor.ArrowAccessor;
 import com.github.tartaricacid.touhoulittlemaid.network.NetworkHandler;
@@ -98,7 +100,7 @@ public class MaidItemManager {
         // 原版的LivingEntityEquipmentWrapper限定了实体的主副手槽的装备，这里我们依据其改成EntityMaidEquipmentWrapper专用，需要检查一下是否符合
         this.armorInvWrapper = EntityMaidEquipmentWrapper.of(maid, EquipmentSlot.Type.HUMANOID_ARMOR);
         this.handsInvWrapper = EntityMaidEquipmentWrapper.of(maid, EquipmentSlot.Type.HAND);
-        this.maidInv = new ItemStackContainer(36, () -> maid.getMaidBackpackType().getAvailableMaxContainerIndex(), () -> { });
+        this.maidInv = new MaidBackpackHandler(BackpackLevel.BIG_CAPACITY, maid);
         this.maidBauble = new BaubleItemHandler(30);
         this.hideInv = new ItemStackContainer(1);
         this.taskInv = new ItemStackContainer(9);

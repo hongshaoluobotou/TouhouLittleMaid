@@ -2,6 +2,8 @@ package com.github.tartaricacid.touhoulittlemaid.client.animation.gecko.molang;
 
 import com.github.tartaricacid.touhoulittlemaid.client.animation.gecko.Priority;
 import com.github.tartaricacid.touhoulittlemaid.client.animation.gecko.molang.functions.*;
+import com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.state.EntityMaidRenderState;
+import com.github.tartaricacid.touhoulittlemaid.compat.gun.tacz.TaczCompat.GunState;
 import com.github.tartaricacid.touhoulittlemaid.compat.immersivemelodies.client.ImmersiveMelodiesCompat;
 import com.github.tartaricacid.touhoulittlemaid.entity.favorability.Type;
 import com.github.tartaricacid.touhoulittlemaid.entity.item.EntitySit;
@@ -15,6 +17,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import org.apache.commons.lang3.StringUtils;
 
+import java.util.Optional;
 import java.util.function.Predicate;
 
 public class CtrlBinding extends ContextBinding {
@@ -77,6 +80,7 @@ public class CtrlBinding extends ContextBinding {
 
         // 模组的
         ImmersiveMelodiesCompat.addBinding(this);
+        bindGunState();
         addModPlaceholder();
 
         // 硬编码预测函数用
@@ -166,18 +170,26 @@ public class CtrlBinding extends ContextBinding {
     private record Condition(String name, int priority, Predicate<IContext<LivingEntity>> predicate) {
     }
 
+    private static Optional<GunState> gunState(IContext<LivingEntity> context) {
+        return context.animationEvent().getRenderState() instanceof EntityMaidRenderState state && state.gunPose != null
+                ? Optional.of(state.gunPose.gun()) : Optional.empty();
+    }
+
+    private void bindGunState() {
+        livingEntityVar("tac_hold_gun", ctx -> gunState(ctx).isPresent());
+        livingEntityVar("tac_gun_type", ctx -> gunState(ctx).map(GunState::type).orElse(""));
+        livingEntityVar("tac_gun_id", ctx -> gunState(ctx).map(gun -> gun.id().toString()).orElse(""));
+        livingEntityVar("tac_is_fire", ctx -> gunState(ctx).map(GunState::firing).orElse(false));
+        livingEntityVar("tac_is_aim", ctx -> gunState(ctx).map(GunState::aiming).orElse(false));
+        livingEntityVar("tac_is_reload", ctx -> gunState(ctx).map(GunState::reloading).orElse(false));
+        livingEntityVar("tac_is_melee", ctx -> gunState(ctx).map(GunState::melee).orElse(false));
+        livingEntityVar("tac_is_draw", ctx -> gunState(ctx).map(GunState::drawing).orElse(false));
+        livingEntityVar("tac_fire_mode", ctx -> gunState(ctx).map(GunState::fireMode).orElse(""));
+    }
+
     private void addModPlaceholder() {
         livingEntityVar("carryon_type", _ -> StringUtils.EMPTY);
         livingEntityVar("carryon_is_princess", _ -> false);
-        livingEntityVar("tac_hold_gun", _ -> false);
-        livingEntityVar("tac_gun_type", _ -> StringUtils.EMPTY);
-        livingEntityVar("tac_gun_id", _ -> StringUtils.EMPTY);
-        livingEntityVar("tac_is_fire", _ -> false);
-        livingEntityVar("tac_is_aim", _ -> false);
-        livingEntityVar("tac_is_reload", _ -> false);
-        livingEntityVar("tac_is_melee", _ -> false);
-        livingEntityVar("tac_is_draw", _ -> false);
-        livingEntityVar("tac_fire_mode", _ -> StringUtils.EMPTY);
         livingEntityVar("swem_is_ride", _ -> false);
         livingEntityVar("swem_state", _ -> StringUtils.EMPTY);
         livingEntityVar("parcool_state", _ -> StringUtils.EMPTY);

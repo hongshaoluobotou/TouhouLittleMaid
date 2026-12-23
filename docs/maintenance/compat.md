@@ -9,6 +9,89 @@
 - 缺少可选模组时，通过 `CompatRegistry`、平台判断或加载器入口隔离外部类。服务端可达的类连方法签名和 `instanceof` 都要避开客户端类型。参考 `CuriosCompat` 与 `CuriosCompatClient`。改完软依赖隔离后实跑 `./gradlew :neoforge-26.3:runServer`。
 - Patchouli 两端用 `libs/patchouli-xplat-26.3-94+port.2.jar` 编译，保留 `PatchouliCompat` 的反射回退。开发包禁止打入产物或作为玩家模组安装。Fabric 移植版要求更高的 Fabric API，详见 [依赖来源与运行要求](../../libs/PATCHOULI.md)。
 
+## TaCZ 联调
+
+### 启动联调
+
+四个目标均通过反射访问 TaCZ，编译时无需 TaCZ jar。[联调脚本](../../gradle/tacz.gradle)默认关闭，开启后将 TaCZ 及其前置加入运行类路径。用环境变量 `TACZ` 或 Gradle 属性 `-Ptacz_dev_runtime=` 指定分支，环境变量优先。`true` 在 Fabric 选择 `refabricated`，在 NeoForge 26.3 选择 `updated`。
+
+| 分支 | 契约测试覆盖的移植版 | 加载器与游戏版本 | 运行前置 |
+|---|---|---|---|
+| `refabricated` | [q14433686-arch R1](https://github.com/q14433686-arch/TaCZ_Refabricated_Unofficial/releases) | Fabric 26.3、26.4、26.4.1 | Forge Config API Port |
+| `modrinth` | [Unofficial Port 0.8.6](https://modrinth.com/mod/tacz-refabricated-unofficial-port) | Fabric 26.3 | Forge Config API Port、Player Animation Library |
+| `updated` | [TACZ-updated 1.1.8](https://github.com/fmpapierz/TACZ-updated/commit/3c153b4a0d0fcd2ddb51762461acb28aa25f2755) | Fabric、NeoForge 26.3 | 无额外前置 |
+
+```bash
+TACZ=refabricated ./gradlew :fabric-26.3:runClient
+TACZ=modrinth ./gradlew :fabric-26.3:runClient
+TACZ=updated ./gradlew :neoforge-26.3:runClient
+TACZ=refabricated ./gradlew :fabric-26.4:runClient
+```
+
+- 准备启动时只解析所选目标的 TaCZ 联调包。使用本地 `updated` 包时，也只检查所选目标配置的文件。
+- `:fabric-26.4` 默认使用[本目标的版本配置](../../fabric-26.4/gradle.properties)启动 Minecraft 26.4.1，TaCZ 随实际游戏版本选择 R1 发布包。TLM 的产物标签为 `26.4-26.4.1`。NeoForge 26.4 系列暂无对应的 TaCZ 移植包。
+- `updated` 默认在目标模块的 `build/tacz/` 下用上游 Wrapper 构建固定提交。已有同版本产物时可指定 `-Ptacz_fabric_updated_jar=/path/to/fabric.jar` 或 `-Ptacz_neoforge_updated_jar=/path/to/neoforge.jar`。
+
+### 实机验收清单
+
+上表记录 CI 覆盖的发行包。下面的操作需要启动对应游戏版本手动验证，契约测试通过不代表这些行为已经实测。
+
+给女仆主手装备 TaCZ 枪械，将匹配的弹药放入背包，选择「枪械」任务。未安装 TaCZ 时不注册该任务。
+
+- 将狙击枪、步枪、手枪的索敌距离依次设为 32、48、16 格。步枪应能锁定 40 格外的可见目标，切换到手枪后应脱战。
+- 测试狙击枪首发时，先完成拔枪并确保膛内有弹，再放出目标。`getSynAimingProgress()` 达到 `1.0` 后才能开火。
+- 保持目标可见，在旧枪换弹期间切换到已装填的新枪。新枪应在完成拔枪和瞄准后开火，旧枪的冷却应已清除。攻速倍率只影响成功开火后的间隔。
+- 将攻速倍率设为 `0.005`，用半自动枪持续攻击同一可见目标。首发后至少等待 2000 刻才能再次开火，不能在第 1200 刻附近提前开火。
+- 普通枪弹匣为空时，先由 TaCZ 检查可用弹源。背包已有匹配的弹药箱或使用虚拟备弹时，不应触发 `MaidRequestItemEvent`。背包直读型枪械缺弹时可请求实体子弹，无需换弹动作。
+- 默认背包第一排第六格是装饰栏。分别放入和取出枪、镐，确认背部展示实时更新。关闭「显示背部物品」后两者都应隐藏，重新打开后应恢复。
+- 在 Fabric 多人游戏中，仅将某种普通物品加入客户端的 `MaidBackpackBlackList`，确认仍能拖拽分配到多个背包槽。改为仅在服务端禁用该物品，确认普通放入、拖拽和 Shift 转移均被拒绝，包括向已有物品堆叠。原有物品仍可取出。
+
+### 实现
+
+- 共享逻辑在 `compat/gun/tacz/`，由 `TaczCompat.init()` 注册任务和事件。`TaczApi` 声明运行时与契约测试共用的反射签名。`TaczGunAccess` 缓存解析出的成员，枪包索引每次重新查询。
+- `OptionalMixinPlugin` 在目标类存在时启用 `TaczAmmoInventoryMixin`。`TaczAmmoInventory` 在 TaCZ 首次查询弹药时才接入女仆背包。
+- `client/TaczGunPose` 提取动作快照，供 Gecko 动画和 Molang 的 `tac_*` 变量使用。模型可用 `tac:aim:fire$tacz:minigun` 这类动作名覆盖单把枪的动画。
+- 缺少射击或瞄准等必要接口时跳过任务注册。可选动画标记和外部弹药请求独立降级。开镜完成后才尝试射击，拉栓和换弹按 TaCZ 的返回结果重试。无法读取拔枪状态时，在进入战斗时补一次拔枪。
+
+#### 射击与补弹流程
+
+`GunShootTargetTask` 负责女仆的行为间隔。`TaczGunAccess` 调用 TaCZ 的拔枪、瞄准和换弹动作，动作持续时间由 TaCZ 自己维护。
+
+```mermaid
+flowchart TD
+    A["发现可见目标并准备拔枪"] --> B{"本轮是否可以尝试射击"}
+    B -->|冷却中或攻速为零| C["等待后续游戏刻"]
+    B -->|可以尝试| D{"瞄准状态和进度是否到位"}
+    D -->|没有| E["切换瞄准状态或等待进度"]
+    D -->|到位| F["调用 TaCZ 射击接口"]
+    F -->|成功| G["按射击模式和攻速计算间隔"]
+    F -->|未拔枪或需要拉栓| H["执行相应动作后短暂等待"]
+    F -->|缺弹| I["按直读或弹匣类型处理补弹"]
+    F -->|动作未结束或其他结果| J["按结果安排重试"]
+    C --> B
+    E --> B
+    G --> B
+    H --> B
+    I --> B
+    J --> B
+```
+
+背包直读型枪械通过物品请求补齐实体弹药。普通枪械先由 TaCZ 检查弹药箱、虚拟备弹和其他弹源，确认缺少可用实体弹药时才向外部存储请求。失去目标时，射击行为会清除自己的冷却并收镜。
+
+### 契约测试
+
+发布 CI 的 `TaCZ API Contract` 作业用 `collectTaczContractJar` 收集六份移植包。测试核对生产代码使用的反射签名和射击结果枚举，并从编译后的 Mixin 读取目标类和注入描述符。26.4.1 沿用 26.4 的契约，仅额外核对取弹 Mixin 目标方法。
+
+Fabric 26.4 的收集任务会取两个版本的 R1。普通的 `runClient` 和 `runServer` 只解析本目标 `minecraft_version` 对应的包。
+
+契约通过后才进入构建和发布。两个作业使用独立的 Gradle 缓存键，普通 CI 构建不会恢复含 TaCZ 包的契约缓存。常规 `build` 不下载 TaCZ。
+
+已有发行包时，可以直接运行以下命令。相对路径从仓库根目录解析，Windows 用 `;` 分隔多个文件。测试只读取字节码和模组元数据，未指定文件时跳过。
+
+```bash
+./gradlew :fabric-26.3:test --tests '*TaczApiContractTest' -Ptacz_contract_jars=/path/to/fabric.jar:/path/to/neoforge.jar
+```
+
 ## 26.3 实现索引
 
 Jade 的物品栏提供器要在各自的 `JadePlugin` 中成对调用 `registerItemStorage` 和 `registerItemStorageClient`。

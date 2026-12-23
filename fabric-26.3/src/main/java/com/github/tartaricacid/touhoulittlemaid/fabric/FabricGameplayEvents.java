@@ -1,5 +1,6 @@
 package com.github.tartaricacid.touhoulittlemaid.fabric;
 
+import com.github.tartaricacid.touhoulittlemaid.compat.gun.tacz.TaczCompat;
 import com.github.tartaricacid.touhoulittlemaid.command.RootCommand;
 import com.github.tartaricacid.touhoulittlemaid.config.subconfig.MaidConfig;
 import com.github.tartaricacid.touhoulittlemaid.config.subconfig.MiscConfig;
@@ -115,6 +116,9 @@ public final class FabricGameplayEvents {
     }
 
     private static boolean allowDamage(LivingEntity entity, net.minecraft.world.damagesource.DamageSource source, float amount) {
+        if (TaczCompat.shouldCancelFriendlyFire(entity, source)) {
+            return false;
+        }
         // 只处理弹射物，对应 NeoForge 的 ProjectileImpactEvent
         if (!source.is(DamageTypeTags.IS_PROJECTILE)) {
             return true;

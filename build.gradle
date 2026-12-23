@@ -3,7 +3,7 @@
 // 目录结构：
 //   common/        两端共享的源码与资源
 //   neoforge-26.3/ + fabric-26.3/ 平台源码
-//   neoforge-26.4/ + fabric-26.4/ 复用平台源码的 26.4 构建目标
+//   neoforge-26.4/ + fabric-26.4/ 复用平台源码，产物共用于 26.4 和 26.4.1
 //
 // 各加载器模块自行应用对应的开发插件（ModDevGradle / Fabric Loom）。
 

@@ -4,6 +4,7 @@
 
 ## 开发正常，发布包加载失败
 
+- Minecraft 26.4 和 26.4.1 使用同一加载器的 `+mc26.4-26.4.1` 模组 JAR。安装前先移出旧 TLM JAR，每个实例保留一份。加载器及前置按实际游戏版本安装，参见 [README](../../README.md#运行需求)。
 - `IncompatibleClassChangeError` 或 `IllegalAccessError`：检查最终 jar 中的访问配置。Fabric 的 Loom 在开发时可直接应用 AW，生产环境依赖 `fabric.mod.json` 的 `"accessWidener": "touhou_little_maid.accesswidener"`。NeoForge 检查 `neoforge.mods.toml` 的 `[[accessTransformers]]` 和对应 AT。
 - 默认模型缺失：开发环境的类与资源可能在不同目录，生产环境的模组路径可能是 jar 文件。复用 `NeoForgeModResources#copyFolder` 的 `getContents().visitContent(prefix, visitor)`，回调名称包含前缀。Fabric 遍历 `ModContainer#getRootPaths()`。
 - 专用服务器出现 `NoClassDefFoundError: net/minecraft/client/...`：从栈中定位服务端加载的兼容类，检查方法签名、类型判断和静态初始化，参见[软依赖隔离](compat.md)。

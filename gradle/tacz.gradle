@@ -1,0 +1,142 @@
+// 契约测试直接读取发行包的字节码，jar 只作为测试输入，不放入任何类路径。
+def contractPaths = providers.gradleProperty('tacz_contract_jars').getOrElse('')
+if (!contractPaths.isBlank()) {
+    def jars = rootProject.files(contractPaths.split(File.pathSeparator))
+    tasks.withType(Test).configureEach {
+        inputs.files(jars).withPropertyName('taczContractJars')
+        systemProperty 'tlm.tacz.contractJars', jars.asPath
+    }
+}
+
+// TaCZ 接口通过反射访问，仅在显式开启联调时加入运行类路径。
+def selection = providers.environmentVariable('TACZ')
+        .orElse(providers.gradleProperty('tacz_dev_runtime')).getOrElse('').trim().toLowerCase(Locale.ROOT)
+if (selection in ['', '0', 'false', 'off']) return
+
+def (loader, minecraftSeries) = project.name.split('-')
+def fabric = loader == 'fabric'
+def branch = selection in ['1', 'true', 'on'] ? (fabric ? 'refabricated' : 'updated') : selection
+def runtime = fabric ? 'taczDevMods' : 'runtimeOnly'
+def configPort = minecraftSeries == '26.3' ? 'JpKvrr9J' : 'SzVdWkgY'
+
+if (fabric) {
+    // Loom 配置项目时就会解析 localRuntime。通过 Fabric Loader 的启动属性延迟加载联调包。
+    def mods = configurations.create(runtime) {
+        canBeConsumed = false
+        canBeDeclared = true
+        canBeResolved = true
+    }
+    // updated 的 jar 由任务生成。启动参数只需提前知道路径，启动任务负责等待产物。
+    def modPaths = providers.provider { mods.asPath }
+    loom.runConfigs.configureEach { run ->
+        run.systemProperties.put('fabric.addMods', modPaths)
+        tasks.named("run${run.name.capitalize()}").configure {
+            dependsOn mods
+        }
+    }
+}
+
+def taczJar
+if (branch == 'refabricated' && fabric) {
+    // R1 按实际游戏版本发布。共用目标的产物标签不参与选包。
+    taczJar = refabricatedTaczJar(project.minecraft_version)
+    dependencies.add(runtime, "maven.modrinth:forge-config-api-port:${configPort}")
+} else if (branch == 'modrinth' && fabric && minecraftSeries == '26.3') {
+    taczJar = 'maven.modrinth:tacz-refabricated-unofficial-port:LrPBPYx9'
+    dependencies.add(runtime, "maven.modrinth:forge-config-api-port:${configPort}")
+    dependencies.add(runtime, 'maven.modrinth:player-animation-library:kemJXVHZ')
+} else if (branch == 'updated' && minecraftSeries == '26.3') {
+    taczJar = updatedTaczJar(loader)
+} else {
+    // 普通构建仍可处理没有对应 TaCZ 移植包的目标，联调启动时才提示不支持。
+    def target = project.name
+    tasks.matching { it.name in ['runClient', 'runServer', 'runGameTestServer'] }.configureEach {
+        doFirst {
+            throw new GradleException("${target} 不支持 TACZ=${selection}，可用组合见 docs/maintenance/compat.md")
+        }
+    }
+    return
+}
+
+dependencies.add(runtime, taczJar)
+
+// 启动任务只解析实际游戏版本的联调包。26.4 的 R1 仅加入独立的契约配置。
+def contractJars = [taczJar]
+if (branch == 'refabricated' && minecraftSeries == '26.4' && project.minecraft_version != '26.4') {
+    contractJars.add(refabricatedTaczJar('26.4'))
+}
+def contract = configurations.detachedConfiguration(*contractJars.collect { dependencies.create(it) })
+contract.transitive = false
+tasks.register('collectTaczContractJar', Copy) {
+    from contract
+    into layout.buildDirectory.dir("tacz/contract/${branch}")
+}
+
+/** 每个 R1 发布标签只提供对应游戏版本的包。独占仓库也限定到该包，避免影响其他依赖。 */
+String refabricatedTaczJar(String minecraftVersion) {
+    def module = "TACZ-Refabricated-${minecraftVersion}"
+    repositories.exclusiveContent {
+        forRepository {
+            repositories.ivy {
+                name = "TaCZRefabricated-${minecraftVersion}"
+                url = "https://github.com/q14433686-arch/TaCZ_Refabricated_Unofficial/releases/download/${minecraftVersion}的mod文件_1.2.0_R1/"
+                patternLayout { artifact '[module]-[revision].[ext]' }
+                metadataSources { artifact() }
+            }
+        }
+        filter { includeModule 'github.q14433686-arch', module }
+    }
+    return "github.q14433686-arch:${module}:1.2.0+fabric.${minecraftVersion}.R1@jar"
+}
+
+/**
+ * 本地包只在消费它的任务解析时校验。未提供本地包时，下载固定提交并用上游 Wrapper
+ * 构建当前加载器的 JAR。文件集合保留任务依赖，使启动和契约收集都能等待构建完成。
+ */
+FileCollection updatedTaczJar(String loader) {
+    def localJar = providers.gradleProperty("tacz_${loader}_updated_jar")
+    if (localJar.present) {
+        def jar = rootProject.file(localJar.get())
+        // 只在所选目标使用本地包时检查文件，避免另一端的路径阻断联调。
+        return files(providers.provider {
+            if (!jar.isFile()) throw new GradleException("找不到 TaCZ 联调包 ${jar}")
+            jar
+        })
+    }
+    def commit = '3c153b4a0d0fcd2ddb51762461acb28aa25f2755'
+    repositories.exclusiveContent {
+        forRepository {
+            repositories.ivy {
+                name = 'TaCZUpdatedSource'
+                url = 'https://github.com/fmpapierz/TACZ-updated/archive/'
+                patternLayout { artifact '[revision].[ext]' }
+                metadataSources { artifact() }
+            }
+        }
+        filter { includeModule 'github.fmpapierz', 'TACZ-updated' }
+    }
+    def archive = configurations.detachedConfiguration(
+            dependencies.create("github.fmpapierz:TACZ-updated:${commit}@zip"))
+    def source = layout.buildDirectory.dir("tacz/TACZ-updated-${commit}").get().asFile
+    def jarFile = new File(source, "${loader}/build/libs/tacz-${loader}-1.1.8+mc26.3.jar")
+    def unpack = tasks.register('unpackTaczUpdated', Copy) {
+        from zipTree(providers.provider { archive.singleFile })
+        into source.parentFile
+    }
+    def buildMod = tasks.register('buildTaczUpdated', Exec) {
+        dependsOn unpack
+        inputs.files(archive)
+        outputs.file(jarFile)
+        // 上游使用不同的 Gradle 版本，并在 gradle.properties 中写死了 Windows JDK 路径。
+        def jdk = System.getProperty('java.home')
+        workingDir source
+        commandLine new File(jdk, 'bin/java'), '-classpath', 'gradle/wrapper/gradle-wrapper.jar',
+                'org.gradle.wrapper.GradleWrapperMain', "-Dorg.gradle.java.home=${jdk}",
+                '--configure-on-demand', ":${loader}:shadowJar"
+        if (gradle.startParameter.offline) args '--offline'
+        doLast {
+            if (!jarFile.isFile()) throw new GradleException("TACZ-updated 未生成预期产物 ${jarFile}")
+        }
+    }
+    return files(jarFile).builtBy(buildMod)
+}

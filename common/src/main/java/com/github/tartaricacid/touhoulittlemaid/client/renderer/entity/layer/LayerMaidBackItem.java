@@ -5,6 +5,8 @@ import com.github.tartaricacid.touhoulittlemaid.api.backpack.MaidBackpackRenderD
 import com.github.tartaricacid.touhoulittlemaid.client.model.bedrock.EntityMaidModel;
 import com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.EntityMaidRenderer;
 import com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.state.EntityMaidRenderState;
+import com.github.tartaricacid.touhoulittlemaid.compat.gun.tacz.client.TaczGunRenderer;
+import com.github.tartaricacid.touhoulittlemaid.compat.gun.tacz.client.TaczHolster;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -45,7 +47,12 @@ public class LayerMaidBackItem extends RenderLayer<EntityMaidRenderState, Entity
             poseStack.rotate(Axis.XP.rotationDegrees(180.0F));
             poseStack.translate(0, 0.5, -0.25);
             renderData.offsetBackpackItem(poseStack);
-            state.backItem.submit(poseStack, submitNode, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
+            if (state.gunHolster != null) {
+                TaczHolster.adjustBackItem(poseStack);
+                TaczGunRenderer.submit(state, state.backItem, poseStack, submitNode);
+            } else {
+                state.backItem.submit(poseStack, submitNode, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
+            }
 
             poseStack.popPose();
         }

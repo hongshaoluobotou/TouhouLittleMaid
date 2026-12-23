@@ -42,12 +42,13 @@ public class EntityMaidModel extends SimpleBedrockEntityModel<EntityMaidRenderSt
     @NullMarked
     public void setupAnim(EntityMaidRenderState state) {
         super.setupAnim(state);
-        if (animations == null || animations.isEmpty()) {
-            return;
+        if (animations != null) {
+            animations.forEach(animation -> animation.setupAnimation(state, modelMap));
         }
-        this.animations.forEach(animation ->
-                animation.setupAnimation(state, modelMap)
-        );
+        // 自定义模型可能省略默认的手臂动画，统一在模型动画之后应用持枪姿势。
+        if (state.gunPose != null && !state.playerVehicle && !state.isUsingItem && !state.sleeping) {
+            state.gunPose.poseArms(getLeftArm(), getRightArm());
+        }
     }
 
     public void translateToHand(HumanoidArm sideIn, PoseStack poseStack) {

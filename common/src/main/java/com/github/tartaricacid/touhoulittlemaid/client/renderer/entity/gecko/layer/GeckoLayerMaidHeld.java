@@ -2,6 +2,7 @@ package com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.gecko.la
 
 import com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.gecko.GeckoMaidRenderData;
 import com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.state.EntityMaidRenderState;
+import com.github.tartaricacid.touhoulittlemaid.compat.gun.tacz.client.TaczGunRenderer;
 import com.github.tartaricacid.touhoulittlemaid.geckolib3.geo.GeoLayerRenderer;
 import com.github.tartaricacid.touhoulittlemaid.geckolib3.geo.render.built.GeoLocatorType;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -29,6 +30,10 @@ public class GeckoLayerMaidHeld implements GeoLayerRenderer<EntityMaidRenderStat
     protected void renderArmWithItem(EntityMaidRenderState state, ItemStackRenderState itemRender, PoseStack poseStack, SubmitNodeCollector submitNode) {
         poseStack.translate(0, -0.0625, -0.1);
         poseStack.rotate(Axis.XP.rotationDegrees(-90.0F));
-        itemRender.submit(poseStack, submitNode, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
+        if (state.gunPose != null && itemRender == state.getMainHandItemState()) {
+            TaczGunRenderer.submit(state, itemRender, poseStack, submitNode);
+        } else {
+            itemRender.submit(poseStack, submitNode, state.lightCoords, OverlayTexture.NO_OVERLAY, state.outlineColor);
+        }
     }
 }
