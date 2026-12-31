@@ -26,6 +26,8 @@ public final class NeoForgeNetworkRegistration {
         registrar.playToServer(MaidConfigPackage.TYPE, MaidConfigPackage.STREAM_CODEC, (payload, context) -> MaidConfigPackage.handle(payload, new NeoForgePacketContext(context)));
         registrar.playToServer(MaidTaskPackage.TYPE, MaidTaskPackage.STREAM_CODEC, (payload, context) -> MaidTaskPackage.handle(payload, new NeoForgePacketContext(context)));
         registrar.playToServer(SendNameTagPackage.TYPE, SendNameTagPackage.STREAM_CODEC, (payload, context) -> SendNameTagPackage.handle(payload, new NeoForgePacketContext(context)));
+        registrar.playBidirectional(CarryOnTutorialPacket.TYPE, CarryOnTutorialPacket.STREAM_CODEC, (payload, context) -> CarryOnTutorialPacket.handle(payload, new NeoForgePacketContext(context)));
+        registrar.playToClient(MaidChatBubblePacket.TYPE, MaidChatBubblePacket.STREAM_CODEC, (payload, context) -> MaidChatBubblePacket.handle(payload, new NeoForgePacketContext(context)));
         registrar.playToClient(ItemBreakPackage.TYPE, ItemBreakPackage.STREAM_CODEC, (payload, context) -> ItemBreakPackage.handle(payload, new NeoForgePacketContext(context)));
         registrar.playToClient(SpawnParticlePackage.TYPE, SpawnParticlePackage.STREAM_CODEC, (payload, context) -> SpawnParticlePackage.handle(payload, new NeoForgePacketContext(context)));
         registrar.playToClient(SyncDataPackage.TYPE, SyncDataPackage.STREAM_CODEC, (payload, context) -> SyncDataPackage.handle(payload, new NeoForgePacketContext(context)));

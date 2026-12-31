@@ -1,5 +1,6 @@
 package com.github.tartaricacid.touhoulittlemaid.fabric.client;
 
+import com.github.tartaricacid.touhoulittlemaid.network.message.CarryOnTutorialPacket;
 import com.github.tartaricacid.touhoulittlemaid.network.message.BeaconAbsorbPackage;
 import com.github.tartaricacid.touhoulittlemaid.network.message.CChessToClientPackage;
 import com.github.tartaricacid.touhoulittlemaid.network.message.CChessToServerPackage;
@@ -10,6 +11,7 @@ import com.github.tartaricacid.touhoulittlemaid.network.message.DismountPackage;
 import com.github.tartaricacid.touhoulittlemaid.network.message.FoxScrollPackage;
 import com.github.tartaricacid.touhoulittlemaid.network.message.GomokuClientPackage;
 import com.github.tartaricacid.touhoulittlemaid.network.message.GomokuServerPackage;
+import com.github.tartaricacid.touhoulittlemaid.network.message.MaidChatBubblePacket;
 import com.github.tartaricacid.touhoulittlemaid.network.message.ItemBreakPackage;
 import com.github.tartaricacid.touhoulittlemaid.network.message.MaidAnimationPackage;
 import com.github.tartaricacid.touhoulittlemaid.network.message.MaidConfigPackage;
@@ -74,6 +76,10 @@ public final class FabricClientNetworkHandlers {
      */
     public static void register() {
         ClientPlayNetworking.registerGlobalReceiver(OpenChairGuiPackage.TYPE, (payload, context) -> OpenChairGuiPackage.handle(payload,
+                new FabricPacketContext(true, context.player(), context.client())));
+        ClientPlayNetworking.registerGlobalReceiver(CarryOnTutorialPacket.TYPE, (payload, context) -> CarryOnTutorialPacket.handle(payload,
+                new FabricPacketContext(true, context.player(), context.client())));
+        ClientPlayNetworking.registerGlobalReceiver(MaidChatBubblePacket.TYPE, (payload, context) -> MaidChatBubblePacket.handle(payload,
                 new FabricPacketContext(true, context.player(), context.client())));
         ClientPlayNetworking.registerGlobalReceiver(ItemBreakPackage.TYPE, (payload, context) -> ItemBreakPackage.handle(payload,
                 new FabricPacketContext(true, context.player(), context.client())));

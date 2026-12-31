@@ -1,5 +1,7 @@
 package com.github.tartaricacid.touhoulittlemaid.fabric;
 
+import com.github.tartaricacid.touhoulittlemaid.compat.carryon.CarriedChatBubbles;
+import com.github.tartaricacid.touhoulittlemaid.compat.carryon.CarryOnInteraction;
 import com.github.tartaricacid.touhoulittlemaid.compat.gun.tacz.TaczCompat;
 import com.github.tartaricacid.touhoulittlemaid.command.RootCommand;
 import com.github.tartaricacid.touhoulittlemaid.config.subconfig.MaidConfig;
@@ -21,6 +23,7 @@ import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.event.player.UseItemCallback;
+import net.fabricmc.fabric.api.networking.v1.EntityTrackingEvents;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerLevel;
@@ -60,6 +63,7 @@ public final class FabricGameplayEvents {
                 RootCommand.register(dispatcher));
 
         // 实体加入/离开世界
+        EntityTrackingEvents.START_TRACKING.register(CarriedChatBubbles::onStartTracking);
         ServerEntityEvents.ENTITY_LOAD.register(FabricGameplayEvents::onEntityLoad);
         ServerEntityEvents.ENTITY_UNLOAD.register((entity, level) -> {
             if (entity instanceof EntityMaid maid) {
@@ -160,6 +164,9 @@ public final class FabricGameplayEvents {
                                                  net.minecraft.world.InteractionHand hand,
                                                  Entity target,
                                                  net.minecraft.world.phys.EntityHitResult hitResult) {
+        if (player instanceof ServerPlayer serverPlayer) {
+            CarryOnInteraction.onInteract(serverPlayer, hand, target);
+        }
         ItemStack stack = player.getItemInHand(hand);
         // 实体 ID 复制：客户端复制逻辑在 FabricClientEvents 中，服务端只负责拦截后续交互
         if (stack.is(InitItems.ENTITY_ID_COPY.get())) {

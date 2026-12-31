@@ -1,5 +1,6 @@
 package com.github.tartaricacid.touhoulittlemaid.fabric;
 
+import com.github.tartaricacid.touhoulittlemaid.network.message.CarryOnTutorialPacket;
 import com.github.tartaricacid.touhoulittlemaid.network.message.BeaconAbsorbPackage;
 import com.github.tartaricacid.touhoulittlemaid.network.message.CChessToClientPackage;
 import com.github.tartaricacid.touhoulittlemaid.network.message.CChessToServerPackage;
@@ -74,6 +75,8 @@ public final class FabricServerNetworkHandlers {
      * 注册服务端接收器
      */
     public static void register() {
+        ServerPlayNetworking.registerGlobalReceiver(CarryOnTutorialPacket.TYPE, (payload, context) -> CarryOnTutorialPacket.handle(payload,
+                new FabricPacketContext(false, context.player(), context.server())));
         ServerPlayNetworking.registerGlobalReceiver(MaidModelPackage.TYPE, (payload, context) -> MaidModelPackage.handle(payload,
                 new FabricPacketContext(false, context.player(), context.server())));
         ServerPlayNetworking.registerGlobalReceiver(ChairModelPackage.TYPE, (payload, context) -> ChairModelPackage.handle(payload,

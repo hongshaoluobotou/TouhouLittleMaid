@@ -16,7 +16,9 @@ import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
 import com.github.tartaricacid.touhoulittlemaid.util.IdentifierUtil;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
+import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.SubmitNodeCollector;
+import org.joml.Quaternionf;
 import net.minecraft.client.renderer.block.BlockModelResolver;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.HumanoidMobRenderer;
@@ -85,7 +87,13 @@ public class EntityMaidRenderer extends MobRenderer<EntityMaid, EntityMaidRender
                 offsetY -= 0.25f;
             }
             poseStack.translate(state.bubbleOffset.x, offsetY, state.bubbleOffset.z);
-            poseStack.rotate(camera.orientation);
+            if (state.carryOn == null) {
+                poseStack.rotate(camera.orientation);
+            } else {
+                // Carry On 传入空白相机状态，先抵消搬运者朝向，再让气泡面向旁观者。
+                var rotation = poseStack.last().pose().getUnnormalizedRotation(new Quaternionf());
+                poseStack.rotate(rotation.conjugate().mul(Minecraft.getInstance().gameRenderer.mainCamera().rotation()));
+            }
             poseStack.rotate(Axis.YP.rotationDegrees(180));
             poseStack.scale(-0.025F, -0.025F, 0.025F);
 

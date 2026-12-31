@@ -1,6 +1,7 @@
 package com.github.tartaricacid.touhoulittlemaid.event;
 
 import com.github.tartaricacid.touhoulittlemaid.TouhouLittleMaid;
+import com.github.tartaricacid.touhoulittlemaid.compat.carryon.CarriedChatBubbles;
 import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
 import com.github.tartaricacid.touhoulittlemaid.network.NetworkHandler;
 import com.github.tartaricacid.touhoulittlemaid.network.message.SyncBaublePackage;
@@ -19,7 +20,11 @@ public class MaidTrackEvent {
     public static void onTrackingPlayer(PlayerEvent.StartTracking event) {
         Entity target = event.getTarget();
         Player player = event.getEntity();
-        if (target instanceof EntityMaid maid && player instanceof ServerPlayer serverPlayer) {
+        if (!(player instanceof ServerPlayer serverPlayer)) {
+            return;
+        }
+        CarriedChatBubbles.onStartTracking(target, serverPlayer);
+        if (target instanceof EntityMaid maid) {
             // 如果是 ysm 模型，那么同步 ysm 模型信息
             if (maid.isYsmModel()) {
                 NetworkHandler.sendToClientPlayer(new SyncYsmMaidDataPackage(maid.getId(), maid.rouletteAnim, maid.rouletteAnimPlaying, maid.roamingVars), serverPlayer);

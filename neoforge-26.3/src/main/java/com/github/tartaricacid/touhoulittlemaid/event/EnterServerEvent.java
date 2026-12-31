@@ -1,6 +1,7 @@
 package com.github.tartaricacid.touhoulittlemaid.event;
 
 
+import com.github.tartaricacid.touhoulittlemaid.compat.carryon.CarriedChatBubbles;
 import com.github.tartaricacid.touhoulittlemaid.init.InitTrigger;
 import com.github.tartaricacid.touhoulittlemaid.util.OwnerUuidRemapper;
 import net.minecraft.server.level.ServerPlayer;
@@ -18,6 +19,7 @@ public final class EnterServerEvent {
             OwnerUuidRemapper.remapOnLogin(serverPlayer.level().getServer(), serverPlayer);
             InitTrigger.GIVE_SMART_SLAB_CONFIG.get().trigger(serverPlayer);
             InitTrigger.GIVE_PATCHOULI_BOOK_CONFIG.get().trigger(serverPlayer);
+            CarriedChatBubbles.onLogin(serverPlayer);
         }
     }
 }

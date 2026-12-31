@@ -1,5 +1,8 @@
 package com.github.tartaricacid.touhoulittlemaid.platform.network;
 
+import com.github.tartaricacid.touhoulittlemaid.config.subconfig.MaidConfig;
+import com.github.tartaricacid.touhoulittlemaid.network.NetworkHandler;
+import com.github.tartaricacid.touhoulittlemaid.client.chatbubble.ClientChatBubbles;
 import com.github.tartaricacid.touhoulittlemaid.network.client.*;
 import com.github.tartaricacid.touhoulittlemaid.network.client.ai.SyncAISitesPacketProxy;
 import com.github.tartaricacid.touhoulittlemaid.network.client.ai.SyncMaidAIDataPacketProxy;
@@ -44,6 +47,9 @@ public final class ClientPacketHandlers {
         register(MaidAnimationPackage.class, MaidAnimationPackageProxy::handle);
         register(FoxScrollPackage.class, FoxScrollPackageProxy::handle);
 
+        register(CarryOnTutorialPacket.class, request -> NetworkHandler.sendToServer(
+                new CarryOnTutorialPacket(request.requestId(), MaidConfig.GLOBAL_MAID_SHOW_CHAT_BUBBLE.get())));
+        register(MaidChatBubblePacket.class, ClientChatBubbles::receive);
         register(ItemBreakPackage.class, ItemBreakPackageProxy::handle);
         register(SendEffectPackage.class, SendEffectPackageProxy::handle);
         register(SpawnParticlePackage.class, SpawnParticlePackageProxy::handle);

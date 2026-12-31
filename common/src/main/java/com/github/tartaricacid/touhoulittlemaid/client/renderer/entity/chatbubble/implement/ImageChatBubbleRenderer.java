@@ -1,11 +1,10 @@
 package com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.chatbubble.implement;
 
-import com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.EntityMaidRenderer;
-import com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.chatbubble.EntityGraphics;
-import com.github.tartaricacid.touhoulittlemaid.entity.chatbubble.IChatBubbleRenderer;
+import com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.chatbubble.SharedBubbleRenderer;
+import com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.chatbubble.BubbleGraphics;
 import net.minecraft.resources.Identifier;
 
-public class ImageChatBubbleRenderer implements IChatBubbleRenderer {
+public class ImageChatBubbleRenderer implements SharedBubbleRenderer {
     private final int width;
     private final int height;
     private final int uOffset;
@@ -38,9 +37,7 @@ public class ImageChatBubbleRenderer implements IChatBubbleRenderer {
     }
 
     @Override
-    public void render(Object rendererObj, Object graphicsObj) {
-        EntityMaidRenderer renderer = (EntityMaidRenderer) rendererObj;
-        EntityGraphics graphics = (EntityGraphics) graphicsObj;
+    public void render(BubbleGraphics graphics) {
         graphics.blit(this.image, 0, 0, this.uOffset, this.vOffset, this.width, this.height, this.textureWidth, this.textureHeight);
     }
 

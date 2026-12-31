@@ -21,7 +21,13 @@ CARRY_ON=1 TACZ=modrinth ./gradlew :fabric-26.3:runClient
 
 Carry On 2.12.4 和 2.13.1 仍读取 `carryon:block_blacklist` 和 `carryon:entity_blacklist`。两端沿用共享数据生成的黑名单。
 
-安装 Carry On 后，按搬运键并空手右击女仆即可触发公主抱。该联动移植自 [Better Carryon Maid](https://github.com/zxy19/better_carryon_maid) 的公主抱行为，现代版本在客户端把搬运者传给女仆动画，并继续由 Carry On 管理拾取、存储和放下。模型动画可以读取 `carryon_type`（`entity`）和 `carryon_is_princess`。
+安装 Carry On 后，双手空闲时按搬运键（默认左 Shift）右击女仆即可公主抱。任一手持有普通物品时，Shift + 右键切换坐姿。特殊物品仍走原有交互。Carry On 在服务端先尝试搬运，若未接管，女仆照常处理潜行交互。
+
+首次 Shift + 右键女仆时，仅操作玩家可见教程气泡。抱起时搬运者在 HUD 看到气泡，放下后气泡回到女仆头顶，剩余时间不重置。服务端先检查女仆的气泡开关，再向操作玩家的客户端确认本地全局开关。任一开关关闭、客户端未及时回复或回复时女仆已被智能平板收纳时，均不消耗提示。服务端用隐藏进度 `touhou_little_maid:internal/carry_on_tutorial` 按存档、玩家记录。执行 `/advancement revoke @s only touhou_little_maid:internal/carry_on_tutorial` 可重测，无需重启。
+
+`ChatBubbleManager.sendTextChatBubble` 发送仅指定玩家可见的文本。公开气泡沿用实体同步，搬运期间由 `CarriedChatBubbles` 向搬运者本人和追踪搬运者的玩家同步剩余时间。搬运者重连同一运行中的服务器时，会收到尚未过期的公开气泡快照。客户端按连接缓存公开气泡和个人教程，跨维度时保留原到期时间。HUD 同时检查本地全局开关和 Carry On 保存的女仆气泡开关。每次抱起都会发送快照，空快照会清除上一次的公开气泡。旁观者在女仆头顶看到公开气泡，包括抱起后走近的玩家。内置气泡通过 `SharedBubbleRenderer` 复用世界与 HUD 的内容绘制。
+
+该联动移植自 [Better Carryon Maid](https://github.com/zxy19/better_carryon_maid) 的公主抱行为，现代版本在客户端把搬运者传给女仆动画，并继续由 Carry On 管理拾取、存储和放下。模型动画可以读取 `carryon_type`（`entity`）和 `carryon_is_princess`。
 
 Carry On 缓存的女仆不参与世界 tick。提取渲染状态时，`CarryOnMaidRenderMixin` 用搬运者的 tick 推进动画，并将搬运上下文保存到 `EntityMaidRenderState.carryOn`，供异步动画读取。
 

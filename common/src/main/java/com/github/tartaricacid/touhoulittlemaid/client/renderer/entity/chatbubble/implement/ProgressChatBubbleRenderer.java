@@ -1,8 +1,7 @@
 package com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.chatbubble.implement;
 
-import com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.EntityMaidRenderer;
-import com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.chatbubble.EntityGraphics;
-import com.github.tartaricacid.touhoulittlemaid.entity.chatbubble.IChatBubbleRenderer;
+import com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.chatbubble.SharedBubbleRenderer;
+import com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.chatbubble.BubbleGraphics;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
@@ -11,7 +10,7 @@ import net.minecraft.util.FormattedCharSequence;
 
 import java.util.List;
 
-public class ProgressChatBubbleRenderer implements IChatBubbleRenderer {
+public class ProgressChatBubbleRenderer implements SharedBubbleRenderer {
     private static final int MAX_WIDTH = 240;
 
     private final Font font;
@@ -48,9 +47,7 @@ public class ProgressChatBubbleRenderer implements IChatBubbleRenderer {
     }
 
     @Override
-    public void render(Object rendererObj, Object graphicsObj) {
-        EntityMaidRenderer renderer = (EntityMaidRenderer) rendererObj;
-        EntityGraphics graphics = (EntityGraphics) graphicsObj;
+    public void render(BubbleGraphics graphics) {
         int y = 0;
         for (FormattedCharSequence sequence : this.split) {
             if (this.alignCenter) {
@@ -67,7 +64,7 @@ public class ProgressChatBubbleRenderer implements IChatBubbleRenderer {
         graphics.fill(0, y, this.width, y + barHeight, this.barBackgroundColor);
         if (this.progress > 0) {
             int barWidth = (int) ((this.width - 2 * margin) * this.progress);
-            graphics.getPoseStack().translate(0, 0, -0.01);
+            graphics.translate(0, 0, -0.01);
             graphics.fill(margin, y + margin, barWidth, y + barHeight - margin, this.barForegroundColor);
         }
     }

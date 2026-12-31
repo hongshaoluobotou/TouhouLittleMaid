@@ -2,6 +2,7 @@ package com.github.tartaricacid.touhoulittlemaid.client.overlay;
 
 import com.github.tartaricacid.touhoulittlemaid.TouhouLittleMaid;
 import com.github.tartaricacid.touhoulittlemaid.api.ILittleMaid;
+import com.github.tartaricacid.touhoulittlemaid.client.chatbubble.ClientChatBubbles;
 import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
 import com.github.tartaricacid.touhoulittlemaid.init.InitItems;
 import com.github.tartaricacid.touhoulittlemaid.util.GuiTools;
@@ -102,6 +103,7 @@ public class MaidTipsOverlay implements IHudLayer {
     public void render(@NotNull GuiGraphicsExtractor guiGraphics) {
 //#endif
         Minecraft minecraft = Minecraft.getInstance();
+        ClientChatBubbles.renderCarried(guiGraphics);
         Options options = minecraft.options;
 
         if (!options.getCameraType().isFirstPerson()) {

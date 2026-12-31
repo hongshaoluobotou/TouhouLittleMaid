@@ -95,6 +95,31 @@ public record ChatBubbleDataCollection(Long2ObjectSortedMap<IChatBubbleData> cha
         return this.chatBubbles.values().iterator();
     }
 
+    public ChatBubbleDataCollection remainingAt(long now) {
+        var remaining = getEmptyCollection();
+        for (long expiry : keySet()) {
+            if (expiry > now) {
+                remaining.put(expiry - now, get(expiry));
+            }
+        }
+        return remaining;
+    }
+
+    /** 合并时保留原到期时间。同一毫秒收到多条消息时避免互相覆盖。 */
+    public void merge(ChatBubbleDataCollection other, long offset) {
+        for (long key : other.keySet()) {
+            long expiry = key + offset;
+            while (containsKey(expiry)) {
+                expiry++;
+            }
+            if (size() >= MAX_SIZE) {
+                addWhenFull(other.get(key), expiry);
+            } else {
+                put(expiry, other.get(key));
+            }
+        }
+    }
+
     public ChatBubbleDataCollection copy() {
         return new ChatBubbleDataCollection(new Long2ObjectAVLTreeMap<>(this.chatBubbles));
     }

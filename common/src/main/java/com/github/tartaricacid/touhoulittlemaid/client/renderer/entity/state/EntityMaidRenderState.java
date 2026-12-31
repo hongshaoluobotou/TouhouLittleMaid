@@ -8,6 +8,7 @@ import com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.gecko.Gec
 import com.github.tartaricacid.touhoulittlemaid.client.resource.models.SpecialMaidModelResolver;
 import com.github.tartaricacid.touhoulittlemaid.client.resource.pojo.MaidModelInfo;
 import com.github.tartaricacid.touhoulittlemaid.compat.carryon.client.CarryOnMaidRenderContext;
+import com.github.tartaricacid.touhoulittlemaid.client.chatbubble.ClientChatBubbles;
 import com.github.tartaricacid.touhoulittlemaid.compat.gun.tacz.TaczCompat;
 import com.github.tartaricacid.touhoulittlemaid.compat.gun.tacz.client.TaczGunPose;
 import com.github.tartaricacid.touhoulittlemaid.compat.gun.tacz.client.TaczHolster;
@@ -389,7 +390,10 @@ public class EntityMaidRenderState extends HumanoidRenderState {
     }
 
     private static void extractChatBubbleState(EntityMaid maid, EntityMaidRenderState state, float partialTicks) {
-        // 暂定只能女仆显示
+        // 搬运者自己的气泡由 HUD 提交，旁观者仍在女仆头顶看到公开气泡。
+        if (state.carryOn != null && state.carryOn.carrier() == net.minecraft.client.Minecraft.getInstance().player) {
+            return;
+        }
         if (state.modelInfo == null || !MaidConfig.GLOBAL_MAID_SHOW_CHAT_BUBBLE.get() || !maid.getConfigManager().isChatBubbleShow()) {
             return;
         }
@@ -408,7 +412,7 @@ public class EntityMaidRenderState extends HumanoidRenderState {
             bubbleOffset = bubbleOffset.multiply(1, scale, 1);
         }
 
-        var chatBubble = maid.getChatBubbleManager().getChatBubbleDataCollection();
+        var chatBubble = ClientChatBubbles.forMaid(maid, state.carryOn != null);
         if (chatBubble == null || chatBubble.isEmpty()) {
             return;
         }

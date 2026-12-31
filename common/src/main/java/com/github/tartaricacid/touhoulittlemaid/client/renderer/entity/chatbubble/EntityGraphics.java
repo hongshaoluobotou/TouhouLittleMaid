@@ -16,7 +16,7 @@ import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import org.joml.Matrix4f;
 
-public class EntityGraphics {
+public class EntityGraphics implements BubbleGraphics {
     private final SubmitNodeCollector submitNode;
     private final PoseStack poseStack;
     private final EntityMaidRenderState state;
@@ -217,6 +217,31 @@ public class EntityGraphics {
 
     public SubmitNodeCollector getSubmitNode() {
         return submitNode;
+    }
+
+    @Override
+    public void pushPose() {
+        poseStack.pushPose();
+    }
+
+    @Override
+    public void popPose() {
+        poseStack.popPose();
+    }
+
+    @Override
+    public void translate(double x, double y, double z) {
+        poseStack.translate(x, y, z);
+    }
+
+    @Override
+    public void rotateZ(float degrees) {
+        poseStack.rotate(com.mojang.math.Axis.ZP.rotationDegrees(degrees));
+    }
+
+    @Override
+    public void scale(float factor) {
+        poseStack.scale(factor, factor, 1);
     }
 
     public PoseStack getPoseStack() {

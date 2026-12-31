@@ -1,0 +1,7 @@
+{
+  "criteria": {
+    "shown": {
+      "trigger": "minecraft:impossible"
+    }
+  }
+}

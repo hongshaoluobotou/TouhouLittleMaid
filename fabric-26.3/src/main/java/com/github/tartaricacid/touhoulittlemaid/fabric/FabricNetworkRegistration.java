@@ -1,5 +1,6 @@
 package com.github.tartaricacid.touhoulittlemaid.fabric;
 
+import com.github.tartaricacid.touhoulittlemaid.network.message.CarryOnTutorialPacket;
 import com.github.tartaricacid.touhoulittlemaid.network.message.BeaconAbsorbPackage;
 import com.github.tartaricacid.touhoulittlemaid.network.message.CChessToClientPackage;
 import com.github.tartaricacid.touhoulittlemaid.network.message.CChessToServerPackage;
@@ -10,6 +11,7 @@ import com.github.tartaricacid.touhoulittlemaid.network.message.DismountPackage;
 import com.github.tartaricacid.touhoulittlemaid.network.message.FoxScrollPackage;
 import com.github.tartaricacid.touhoulittlemaid.network.message.GomokuClientPackage;
 import com.github.tartaricacid.touhoulittlemaid.network.message.GomokuServerPackage;
+import com.github.tartaricacid.touhoulittlemaid.network.message.MaidChatBubblePacket;
 import com.github.tartaricacid.touhoulittlemaid.network.message.ItemBreakPackage;
 import com.github.tartaricacid.touhoulittlemaid.network.message.MaidAnimationPackage;
 import com.github.tartaricacid.touhoulittlemaid.network.message.MaidConfigPackage;
@@ -79,6 +81,9 @@ public final class FabricNetworkRegistration {
         PayloadTypeRegistry.serverboundPlay().register(MaidConfigPackage.TYPE, MaidConfigPackage.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(MaidTaskPackage.TYPE, MaidTaskPackage.STREAM_CODEC);
         PayloadTypeRegistry.serverboundPlay().register(SendNameTagPackage.TYPE, SendNameTagPackage.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(CarryOnTutorialPacket.TYPE, CarryOnTutorialPacket.STREAM_CODEC);
+        PayloadTypeRegistry.serverboundPlay().register(CarryOnTutorialPacket.TYPE, CarryOnTutorialPacket.STREAM_CODEC);
+        PayloadTypeRegistry.clientboundPlay().register(MaidChatBubblePacket.TYPE, MaidChatBubblePacket.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(ItemBreakPackage.TYPE, ItemBreakPackage.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(SpawnParticlePackage.TYPE, SpawnParticlePackage.STREAM_CODEC);
         PayloadTypeRegistry.clientboundPlay().register(SyncDataPackage.TYPE, SyncDataPackage.STREAM_CODEC);

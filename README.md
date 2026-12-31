@@ -52,7 +52,7 @@
 | Iron Chests（26.3 社区版） | ✓ | ✓ | — | — | 通用容器访问；需 Iron Core 前置，不要误下旧上游版 · [社区 Releases](https://github.com/4nner/IronChests/releases) · [移植源码](https://github.com/4nner/IronChests) |
 | KubeJS | — | — | — | — | 旧版专用联动未恢复 · [Modrinth](https://modrinth.com/mod/kubejs) · [源码](https://github.com/KubeJS-Mods/KubeJS) |
 | Rhino | — | — | — | — | 旧版专用联动未恢复 · [Modrinth](https://modrinth.com/mod/rhino) · [源码](https://github.com/KubeJS-Mods/Rhino) |
-| Carry On | ✓ | ✓ | ✓ | ✓ | 按住搬运键并空手右击女仆即可公主抱，支持第一、第三人称。见[联调说明](docs/maintenance/compat.md#carry-on) |
+| Carry On | ✓ | ✓ | ✓ | ✓ | 双手空闲时按搬运键右击公主抱，手持普通物品时 Shift + 右击切换坐姿，支持第一、第三人称。见[联调说明](docs/maintenance/compat.md#carry-on) |
 | TaCZ（仅第三方移植） | ✓ | ✓ | ✓ | — | 女仆持枪、自动换弹、友伤保护与模型动画。Fabric 26.4 和 26.4.1 请安装对应的 TaCZ Refabricated R1 发布包。见[移植版与联调命令](docs/maintenance/compat.md#tacz-联调) |
 | Superb Warfare | — | — | — | — | 旧版专用联动未恢复 · [Modrinth](https://modrinth.com/mod/superb-warfare) · [源码](https://github.com/Mercurows/SuperbWarfare) |
 | Just More Cakes! | — | — | — | — | 旧版专用联动未恢复 · [Modrinth](https://modrinth.com/mod/just-more-cakes) · [源码](https://github.com/MincraftEinstein/JustMoreCakes) |

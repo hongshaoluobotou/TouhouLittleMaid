@@ -69,6 +69,7 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
+import com.github.tartaricacid.touhoulittlemaid.compat.carryon.CarriedChatBubbles;
 import com.github.tartaricacid.touhoulittlemaid.platform.Platform;
 import com.mojang.serialization.Codec;
 import net.minecraft.network.chat.ComponentSerialization;
@@ -379,6 +380,7 @@ public class EntityMaid extends MaidManagerHost implements CrossbowAttackMob {
      * 实体被加入世界时的处理，由加载器的实体生命周期回调调用。
      */
     public void onMaidAddedToLevel() {
+        CarriedChatBubbles.restore(this);
 
         // 当女仆添加进世界后，从 MaidWorldData 上移除
         if (this.getOwnerReference() != null) {
@@ -528,6 +530,9 @@ public class EntityMaid extends MaidManagerHost implements CrossbowAttackMob {
 
     @Override
     public void remove(RemovalReason reason) {
+        if (reason == RemovalReason.UNLOADED_WITH_PLAYER) {
+            CarriedChatBubbles.onPickup(this);
+        }
         this.deathManager.remove(reason);
         super.remove(reason);
     }

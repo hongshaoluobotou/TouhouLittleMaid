@@ -1,7 +1,7 @@
 package com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.chatbubble.implement;
 
-import com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.EntityMaidRenderer;
-import com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.chatbubble.EntityGraphics;
+import com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.chatbubble.SharedBubbleRenderer;
+import com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.chatbubble.BubbleGraphics;
 import com.github.tartaricacid.touhoulittlemaid.entity.chatbubble.IChatBubbleRenderer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
@@ -11,7 +11,7 @@ import net.minecraft.util.FormattedCharSequence;
 
 import java.util.List;
 
-public class TextChatBubbleRenderer implements IChatBubbleRenderer {
+public class TextChatBubbleRenderer implements SharedBubbleRenderer {
     private static final int MAX_WIDTH = 120;
     private static final int MAX_CENTER_WIDTH = 200;
 
@@ -56,9 +56,7 @@ public class TextChatBubbleRenderer implements IChatBubbleRenderer {
     }
 
     @Override
-    public void render(Object rendererObj, Object graphicsObj) {
-        EntityMaidRenderer renderer = (EntityMaidRenderer) rendererObj;
-        EntityGraphics graphics = (EntityGraphics) graphicsObj;
+    public void render(BubbleGraphics graphics) {
         int y = 0;
         for (FormattedCharSequence sequence : this.split) {
             graphics.drawString(sequence, 0, y, 0xFF000000, false);

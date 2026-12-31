@@ -1,16 +1,20 @@
 package com.github.tartaricacid.touhoulittlemaid.entity.data;
 
+import com.github.tartaricacid.touhoulittlemaid.ModInfo;
 import com.github.tartaricacid.touhoulittlemaid.entity.passive.PickType;
+import com.github.tartaricacid.touhoulittlemaid.platform.Platform;
+import com.github.tartaricacid.touhoulittlemaid.platform.attachment.IAttachmentType;
 import com.mojang.serialization.Codec;
 import com.mojang.serialization.MapCodec;
 import com.mojang.serialization.codecs.RecordCodecBuilder;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.RegistryFriendlyByteBuf;
 import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
-import com.github.tartaricacid.touhoulittlemaid.platform.Platform;
-import com.github.tartaricacid.touhoulittlemaid.platform.attachment.IAttachmentType;
 
 public record ConfigData(long booleanValue, PickType pickupType, float soundFreq) {
+    private static final String CONFIG_NAME = "config";
+    private static final String BOOLEAN_VALUE = "boolean_value";
     private static final int PICKUP_FLAG = 0;
     private static final int HOME_MODE_FLAG = 1;
     private static final int RIDEABLE_FLAG = 2;
@@ -35,7 +39,7 @@ public record ConfigData(long booleanValue, PickType pickupType, float soundFreq
     private static final float DEFAULT_SOUND_FREQ = 1.0f;
 
     private static final MapCodec<ConfigData> CODEC = RecordCodecBuilder.mapCodec(ins -> ins.group(
-            Codec.LONG.fieldOf("boolean_value").forGetter(ConfigData::booleanValue),
+            Codec.LONG.fieldOf(BOOLEAN_VALUE).forGetter(ConfigData::booleanValue),
             PickType.CODEC.fieldOf("pickup_type").forGetter(ConfigData::pickupType),
             Codec.FLOAT.fieldOf("sound_freq").forGetter(ConfigData::soundFreq)
     ).apply(ins, ConfigData::new));
@@ -47,7 +51,7 @@ public record ConfigData(long booleanValue, PickType pickupType, float soundFreq
             ConfigData::new
     );
 
-    public static final IAttachmentType<ConfigData> TYPE = Platform.get().getAttachmentHelper().builder("config", ConfigData::defaultConfig)
+    public static final IAttachmentType<ConfigData> TYPE = Platform.get().getAttachmentHelper().builder(CONFIG_NAME, ConfigData::defaultConfig)
             .serialize(CODEC)
             .sync(STREAM_CODEC)
             .build();
@@ -112,6 +116,20 @@ public record ConfigData(long booleanValue, PickType pickupType, float soundFreq
 
     public ConfigData setChatBubbleShow(boolean show) {
         return setFlag(CHAT_BUBBLE_SHOW_FLAG, show);
+    }
+
+    /** 从保存的实体数据读取开关，未写入配置时沿用新女仆的默认值。 */
+    public static final class Saved {
+        private Saved() {
+        }
+
+        public static boolean isChatBubbleShow(CompoundTag entityData, String attachmentsKey) {
+            long flags = entityData.getCompound(attachmentsKey)
+                    .flatMap(attachments -> attachments.getCompound(ModInfo.MOD_ID + ":" + CONFIG_NAME))
+                    .map(config -> config.getLongOr(BOOLEAN_VALUE, DEFAULT_BOOLEAN_VALUE))
+                    .orElse(DEFAULT_BOOLEAN_VALUE);
+            return (flags & (1L << CHAT_BUBBLE_SHOW_FLAG)) != 0;
+        }
     }
 
     public boolean isChatBubbleShow() {

@@ -1,9 +1,7 @@
 package com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.chatbubble.implement;
 
-import com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.EntityMaidRenderer;
-import com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.chatbubble.EntityGraphics;
-import com.github.tartaricacid.touhoulittlemaid.entity.chatbubble.IChatBubbleRenderer;
-import com.mojang.math.Axis;
+import com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.chatbubble.SharedBubbleRenderer;
+import com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.chatbubble.BubbleGraphics;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.Font;
 import net.minecraft.network.chat.Component;
@@ -12,7 +10,7 @@ import net.minecraft.util.Util;
 
 import javax.annotation.Nullable;
 
-public class WaitingChatBubbleRenderer implements IChatBubbleRenderer {
+public class WaitingChatBubbleRenderer implements SharedBubbleRenderer {
     private static final float SECONDARY_TEXT_SCALE = 0.5f;
 
     private final Font font;
@@ -52,26 +50,24 @@ public class WaitingChatBubbleRenderer implements IChatBubbleRenderer {
     }
 
     @Override
-    public void render(Object rendererObj, Object graphicsObj) {
-        EntityMaidRenderer renderer = (EntityMaidRenderer) rendererObj;
-        EntityGraphics graphics = (EntityGraphics) graphicsObj;
-        graphics.getPoseStack().pushPose();
+    public void render(BubbleGraphics graphics) {
+        graphics.pushPose();
         float time = (Util.getMillis() % 3600);
-        graphics.getPoseStack().translate(8, this.height / 2f, 0);
-        graphics.getPoseStack().rotate(Axis.ZP.rotationDegrees(time));
+        graphics.translate(8, this.height / 2f, 0);
+        graphics.rotateZ(time);
         graphics.blit(this.icon, -8, -8, 0, 0, 16, 16, 16, 16);
-        graphics.getPoseStack().popPose();
+        graphics.popPose();
 
         if (this.secondaryText == null) {
             graphics.drawString(this.text, 18, (this.height - font.lineHeight) / 2 + 1, 0xFF000000, false);
         } else {
             graphics.drawString(this.text, 18, 2, 0xFF000000, false);
 
-            graphics.getPoseStack().pushPose();
-            graphics.getPoseStack().translate(18, font.lineHeight + 1, 0);
-            graphics.getPoseStack().scale(SECONDARY_TEXT_SCALE, SECONDARY_TEXT_SCALE, 1);
+            graphics.pushPose();
+            graphics.translate(18, font.lineHeight + 1, 0);
+            graphics.scale(SECONDARY_TEXT_SCALE);
             graphics.drawString(this.secondaryText, 0, 5, 0xFF666666, false);
-            graphics.getPoseStack().popPose();
+            graphics.popPose();
         }
     }
 

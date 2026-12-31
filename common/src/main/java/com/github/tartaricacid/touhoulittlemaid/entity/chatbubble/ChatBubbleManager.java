@@ -1,10 +1,14 @@
 package com.github.tartaricacid.touhoulittlemaid.entity.chatbubble;
 
 import com.github.tartaricacid.touhoulittlemaid.util.IdentifierUtil;
+import com.github.tartaricacid.touhoulittlemaid.compat.carryon.CarriedChatBubbles;
+import net.minecraft.world.entity.Entity;
 import com.github.tartaricacid.touhoulittlemaid.entity.chatbubble.implement.TextChatBubbleData;
 import com.github.tartaricacid.touhoulittlemaid.entity.chatbubble.implement.WaitingChatBubbleData;
 import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
 import com.github.tartaricacid.touhoulittlemaid.entity.passive.MaidManagerDef;
+import com.github.tartaricacid.touhoulittlemaid.network.NetworkHandler;
+import com.github.tartaricacid.touhoulittlemaid.network.message.MaidChatBubblePacket;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -13,6 +17,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 
 import javax.annotation.Nullable;
+import java.util.UUID;
 
 import static com.github.tartaricacid.touhoulittlemaid.entity.chatbubble.IChatBubbleData.DEFAULT_PRIORITY;
 import static com.github.tartaricacid.touhoulittlemaid.entity.chatbubble.IChatBubbleData.TYPE_2;
@@ -54,6 +59,10 @@ public class ChatBubbleManager {
     }
 
     public void forceUpdateChatBubble() {
+        // AI 回调可能在女仆被抱起或放下之后才返回。
+        if (maid.getRemovalReason() == Entity.RemovalReason.UNLOADED_WITH_PLAYER) {
+            CarriedChatBubbles.onChange(maid);
+        }
         maid.getEntityData().set(getChatBubbleKey(), this.getChatBubbleDataCollection(), true);
     }
 
@@ -67,6 +76,19 @@ public class ChatBubbleManager {
         long key = this.getChatBubbleDataCollection().add(bubble);
         this.forceUpdateChatBubble();
         return key;
+    }
+
+    /** 仅向指定玩家发送，不写入所有追踪者共享的实体数据。 */
+    public void sendTextChatBubble(ServerPlayer player, String langKey) {
+        sendTextChatBubble(player, maid.getUUID(), langKey);
+    }
+
+    /** 异步回复时原实体可能已经被抱起。 */
+    public static void sendTextChatBubble(ServerPlayer player, UUID maidId, String langKey) {
+        var bubbles = ChatBubbleDataCollection.getEmptyCollection();
+        var text = TextChatBubbleData.type2(Component.translatable(langKey));
+        bubbles.put(text.existTick() * 50L, text);
+        NetworkHandler.sendToClientPlayer(new MaidChatBubblePacket(maidId, false, bubbles), player);
     }
 
     public long addTextChatBubble(String langKey) {

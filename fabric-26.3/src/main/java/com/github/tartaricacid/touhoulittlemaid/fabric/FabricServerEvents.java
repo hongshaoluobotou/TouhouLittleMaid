@@ -1,5 +1,6 @@
 package com.github.tartaricacid.touhoulittlemaid.fabric;
 
+import com.github.tartaricacid.touhoulittlemaid.compat.carryon.CarriedChatBubbles;
 import com.github.tartaricacid.touhoulittlemaid.init.InitTrigger;
 import com.github.tartaricacid.touhoulittlemaid.util.OwnerUuidRemapper;
 import net.fabricmc.fabric.api.networking.v1.PacketSender;
@@ -31,5 +32,6 @@ public final class FabricServerEvents {
         // 首次进服奖励：进度只在第一次满足时完成，之后重复登录不会重复发放
         InitTrigger.GIVE_SMART_SLAB_CONFIG.get().trigger(player);
         InitTrigger.GIVE_PATCHOULI_BOOK_CONFIG.get().trigger(player);
+        CarriedChatBubbles.onLogin(player);
     }
 }
