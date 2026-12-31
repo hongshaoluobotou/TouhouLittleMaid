@@ -16,25 +16,8 @@ if (selection in ['', '0', 'false', 'off']) return
 def (loader, minecraftSeries) = project.name.split('-')
 def fabric = loader == 'fabric'
 def branch = selection in ['1', 'true', 'on'] ? (fabric ? 'refabricated' : 'updated') : selection
-def runtime = fabric ? 'taczDevMods' : 'runtimeOnly'
+def runtime = fabric ? 'devRuntimeMods' : 'runtimeOnly'
 def configPort = minecraftSeries == '26.3' ? 'JpKvrr9J' : 'SzVdWkgY'
-
-if (fabric) {
-    // Loom 配置项目时就会解析 localRuntime。通过 Fabric Loader 的启动属性延迟加载联调包。
-    def mods = configurations.create(runtime) {
-        canBeConsumed = false
-        canBeDeclared = true
-        canBeResolved = true
-    }
-    // updated 的 jar 由任务生成。启动参数只需提前知道路径，启动任务负责等待产物。
-    def modPaths = providers.provider { mods.asPath }
-    loom.runConfigs.configureEach { run ->
-        run.systemProperties.put('fabric.addMods', modPaths)
-        tasks.named("run${run.name.capitalize()}").configure {
-            dependsOn mods
-        }
-    }
-}
 
 def taczJar
 if (branch == 'refabricated' && fabric) {

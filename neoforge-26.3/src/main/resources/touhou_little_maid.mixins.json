@@ -29,6 +29,7 @@
     "accessor.LivingEntityAccessor"
   ],
   "client": [
+    "client.CarryOnMaidRenderMixin",
     "client.PatchouliPageEntityMixin",
     "client.ClientPacketListenerMixin",
     "client.FirstPersonHandsAndItemsRendererMixin",

@@ -81,6 +81,8 @@ public class CtrlBinding extends ContextBinding {
         // 模组的
         ImmersiveMelodiesCompat.addBinding(this);
         bindGunState();
+        livingEntityVar("carryon_type", ctx -> isCarryOnPrincess(ctx) ? "entity" : StringUtils.EMPTY);
+        livingEntityVar("carryon_is_princess", CtrlBinding::isCarryOnPrincess);
         addModPlaceholder();
 
         // 硬编码预测函数用
@@ -130,7 +132,7 @@ public class CtrlBinding extends ContextBinding {
         }
 
         // 载具
-        Entity vehicle = entity.getVehicle();
+        Entity vehicle = EntityMaidRenderState.resolveRenderVehicle(context.animationEvent().getRenderState(), entity);
         if (vehicle != null && vehicle.isAlive()) {
             stateTracker.setMainAnimationCache("");
             return false;
@@ -187,9 +189,12 @@ public class CtrlBinding extends ContextBinding {
         livingEntityVar("tac_fire_mode", ctx -> gunState(ctx).map(GunState::fireMode).orElse(""));
     }
 
+    private static boolean isCarryOnPrincess(IContext<LivingEntity> context) {
+        return context.animationEvent().getRenderState() instanceof EntityMaidRenderState state
+               && state.carryOn != null && state.carryOn.maid() == context.entity();
+    }
+
     private void addModPlaceholder() {
-        livingEntityVar("carryon_type", _ -> StringUtils.EMPTY);
-        livingEntityVar("carryon_is_princess", _ -> false);
         livingEntityVar("swem_is_ride", _ -> false);
         livingEntityVar("swem_state", _ -> StringUtils.EMPTY);
         livingEntityVar("parcool_state", _ -> StringUtils.EMPTY);

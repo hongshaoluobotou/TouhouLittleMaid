@@ -76,6 +76,10 @@ public final class AnimationManager {
     @NotNull
     public static PlayState predicateMain(AnimationEvent<GeckoMaidEntity<?>> event) {
         EntityMaid maid = event.getAnimatableEntity().getMaid();
+        if (event.getRenderState() instanceof EntityMaidRenderState state && state.carryOn != null) {
+            PlayState animation = getVehicleAnimation(event);
+            return animation == null ? playLoopAnimation(event, "chair") : animation;
+        }
         for (int i = Priority.HIGHEST; i <= Priority.LOWEST; i++) {
             // 载具动画单独检查
             if (i == Priority.HIGH) {
@@ -275,7 +279,7 @@ public final class AnimationManager {
     @Nullable
     public static PlayState getVehicleAnimation(AnimationEvent<GeckoMaidEntity<?>> event) {
         Mob mob = event.getAnimatableEntity().getMaid();
-        Entity vehicle = mob.getVehicle();
+        Entity vehicle = EntityMaidRenderState.resolveRenderVehicle(event.getRenderState(), mob);
         if (vehicle == null || !vehicle.isAlive()) {
             return null;
         }
@@ -293,7 +297,7 @@ public final class AnimationManager {
 
         // 其他情况
         ConditionalVehicle vehicleCondition = manager.vehicle;
-        String name = vehicleCondition.doTest(mob);
+        String name = vehicleCondition.doTest(vehicle);
         if (StringUtils.isNoneBlank(name)) {
             return playAnimation(event, name, LoopType.LOOP);
         }

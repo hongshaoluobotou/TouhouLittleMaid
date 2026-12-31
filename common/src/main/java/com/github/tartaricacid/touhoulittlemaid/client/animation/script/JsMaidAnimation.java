@@ -19,7 +19,7 @@ import java.util.Optional;
 /**
  * 把上游 JS 动画脚本对象包装成 26.3 的 {@code IAnimation<EntityMaidRenderState>}。
  *
- * <p>渲染状态下没有实体引用，因此沿用 PatPat 的方案：用 {@code maidEntityId} 在客户端 level 中反查。
+ * <p>常规渲染通过 {@code maidEntityId} 反查。Carry On 搬运时使用未加入客户端世界的渲染实体。
  */
 public final class JsMaidAnimation implements IAnimation<EntityMaidRenderState> {
     private final Object scriptObject;
@@ -66,6 +66,9 @@ public final class JsMaidAnimation implements IAnimation<EntityMaidRenderState> 
     }
 
     private static EntityMaid resolveMaid(EntityMaidRenderState state) {
+        if (state.carryOn != null) {
+            return state.carryOn.maid();
+        }
         if (state.maidEntityId < 0 || Minecraft.getInstance().level == null) {
             return null;
         }

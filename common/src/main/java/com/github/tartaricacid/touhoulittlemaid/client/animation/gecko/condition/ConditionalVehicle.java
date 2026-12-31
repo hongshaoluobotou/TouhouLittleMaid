@@ -1,21 +1,20 @@
 package com.github.tartaricacid.touhoulittlemaid.client.animation.gecko.condition;
 
-import it.unimi.dsi.fastutil.objects.ReferenceOpenHashSet;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.Identifier;
 import net.minecraft.tags.TagKey;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.Mob;
 
+import java.util.HashSet;
 import java.util.Set;
 
 import static com.github.tartaricacid.touhoulittlemaid.util.IdentifierUtil.isValid;
 
 public class ConditionalVehicle {
     private static final String EMPTY = "";
-    private final Set<Identifier> idTest = new ReferenceOpenHashSet<>();
-    private final Set<TagKey<EntityType<?>>> tagTest = new ReferenceOpenHashSet<>();
+    private final Set<Identifier> idTest = new HashSet<>();
+    private final Set<TagKey<EntityType<?>>> tagTest = new HashSet<>();
     private final String idPre;
     private final String tagPre;
 
@@ -41,24 +40,19 @@ public class ConditionalVehicle {
         }
     }
 
-    public String doTest(Mob maid) {
-        Entity vehicle = maid.getVehicle();
+    @SuppressWarnings("deprecation")
+    public String doTest(Entity vehicle) {
         if (vehicle == null || !vehicle.isAlive()) {
             return EMPTY;
         }
-        String result = doIdTest(vehicle);
+        String result = resolveById(vehicle.getType().builtInRegistryHolder().key().identifier());
         if (result.isEmpty()) {
             return doTagTest(vehicle);
         }
         return result;
     }
 
-    @SuppressWarnings("deprecation")
-    private String doIdTest(Entity vehicle) {
-        if (idTest.isEmpty()) {
-            return EMPTY;
-        }
-        Identifier registryName = vehicle.getType().builtInRegistryHolder().key().identifier();
+    String resolveById(Identifier registryName) {
         if (idTest.contains(registryName)) {
             return idPre + registryName;
         }

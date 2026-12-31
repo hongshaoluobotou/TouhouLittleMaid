@@ -33,9 +33,27 @@ configurations {
     implementation {
         extendsFrom mcLib
     }
+    devRuntimeMods {
+        canBeConsumed = false
+        canBeDeclared = true
+        canBeResolved = true
+    }
 }
 
 apply from: rootProject.file('gradle/tacz.gradle')
+apply from: rootProject.file('gradle/carry-on.gradle')
+
+if (!configurations.devRuntimeMods.dependencies.empty) {
+    // Loom 提前解析 localRuntime，联调包延迟到启动任务再加载。
+    def mods = configurations.devRuntimeMods
+    def modPaths = providers.provider { mods.asPath }
+    loom.runConfigs.configureEach { run ->
+        run.systemProperties.put('fabric.addMods', modPaths)
+        tasks.named("run${run.name.capitalize()}").configure {
+            dependsOn mods
+        }
+    }
+}
 
 dependencies {
     minecraft "com.mojang:minecraft:${targetMinecraftVersion}"
@@ -49,6 +67,8 @@ dependencies {
     def clothConfig = minecraft263 ? "26.3.159+fabric" : "26.4.162+fabric"
     implementation "maven.modrinth:cloth-config:${clothConfig}"
     include "maven.modrinth:cloth-config:${clothConfig}"
+
+    compileOnly "maven.modrinth:joEfVgkn:${project.carry_on_version}"
 
     // Farmer's Delight 软依赖（Fabric 移植版 Refabricated，modid= farmersdelight，26.3 可用）。
     // 仅编译期需要其 FeastBlock/PieBlock API；运行时经 FabricPlatformHelper#isModLoaded 门控，

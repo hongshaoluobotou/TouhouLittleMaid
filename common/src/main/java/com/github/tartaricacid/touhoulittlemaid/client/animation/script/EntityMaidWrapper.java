@@ -9,7 +9,6 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.ai.attributes.Attributes;
-import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.biome.Biome;
 
@@ -264,7 +263,7 @@ public final class EntityMaidWrapper implements IMaidData {
 
     @Override
     public boolean isRidingPlayer() {
-        return maid.getVehicle() instanceof Player;
+        return isRiding;
     }
 
     @Override

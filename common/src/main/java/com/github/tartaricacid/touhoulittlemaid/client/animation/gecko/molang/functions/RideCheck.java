@@ -1,5 +1,7 @@
 package com.github.tartaricacid.touhoulittlemaid.client.animation.gecko.molang.functions;
 
+import com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.state.EntityMaidRenderState;
+
 import com.github.tartaricacid.touhoulittlemaid.geckolib3.core.molang.context.IContext;
 import com.github.tartaricacid.touhoulittlemaid.geckolib3.core.molang.function.entity.LivingEntityFunction;
 import com.github.tartaricacid.touhoulittlemaid.molang.runtime.ExecutionContext;
@@ -36,7 +38,7 @@ public class RideCheck extends LivingEntityFunction {
 
         Entity checkEntity;
         if (VEHICLE.equals(type)) {
-            checkEntity = entity.getVehicle();
+            checkEntity = EntityMaidRenderState.resolveRenderVehicle(context.entity().animationEvent().getRenderState(), entity);
         } else if (PASSENGER.equals(type)) {
             checkEntity = entity.getFirstPassenger();
         } else {

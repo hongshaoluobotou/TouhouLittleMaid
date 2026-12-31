@@ -11,7 +11,7 @@ import java.util.Set;
 public final class OptionalMixinPlugin implements IMixinConfigPlugin {
     @Override
     public boolean shouldApplyMixin(String targetClassName, String mixinClassName) {
-        if (!mixinClassName.endsWith(".TaczAmmoInventoryMixin")) {
+        if (!mixinClassName.endsWith(".TaczAmmoInventoryMixin") && !mixinClassName.endsWith(".CarryOnMaidRenderMixin")) {
             return true;
         }
         String resource = targetClassName.replace('.', '/') + ".class";

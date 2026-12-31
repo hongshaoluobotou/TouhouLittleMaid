@@ -6,6 +6,7 @@ import com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.EntityMai
 import com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.gecko.GeckoMaidRenderData;
 import com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.state.EntityMaidRenderState;
 import com.github.tartaricacid.touhoulittlemaid.client.resource.pojo.MaidModelInfo;
+import com.github.tartaricacid.touhoulittlemaid.compat.carryon.client.CarryOnMaidRenderContext;
 import com.github.tartaricacid.touhoulittlemaid.entity.passive.EntityMaid;
 import com.github.tartaricacid.touhoulittlemaid.client.ClientTickCounter;
 import com.github.tartaricacid.touhoulittlemaid.geckolib3.core.AnimatableEntity;
@@ -70,7 +71,8 @@ public class GeckoMaidEntity<T extends EntityMaid> extends AnimatableEntity<T> i
     private final BooleanList updateHandlerArgs = new BooleanArrayList(1);
 
     public GeckoMaidEntity(T maid) {
-        super(maid, maid.renderState == MaidRenderState.ENTITY);
+        // 搬运模型只在 Carry On 提交时更新，离屏补帧时无法取得搬运者。
+        super(maid, maid.renderState == MaidRenderState.ENTITY && CarryOnMaidRenderContext.currentFor(maid) == null);
         this.maid = maid;
     }
 
@@ -125,7 +127,9 @@ public class GeckoMaidEntity<T extends EntityMaid> extends AnimatableEntity<T> i
 
     @Override
     public boolean determinImmutableContext(RenderContext ctx) {
-        return entity.renderState != MaidRenderState.ENTITY || super.determinImmutableContext(ctx);
+        // 手部和玩家图层在世界提取结束后提交，此时也需要推进主动画控制器。
+        return entity.renderState != MaidRenderState.ENTITY || CarryOnMaidRenderContext.currentFor(entity) != null
+                || super.determinImmutableContext(ctx);
     }
 
     @Override

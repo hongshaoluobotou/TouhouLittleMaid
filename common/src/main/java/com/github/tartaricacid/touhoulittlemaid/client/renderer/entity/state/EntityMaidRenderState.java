@@ -7,6 +7,7 @@ import com.github.tartaricacid.touhoulittlemaid.client.model.bedrock.EntityMaidM
 import com.github.tartaricacid.touhoulittlemaid.client.renderer.entity.gecko.GeckoMaidRenderData;
 import com.github.tartaricacid.touhoulittlemaid.client.resource.models.SpecialMaidModelResolver;
 import com.github.tartaricacid.touhoulittlemaid.client.resource.pojo.MaidModelInfo;
+import com.github.tartaricacid.touhoulittlemaid.compat.carryon.client.CarryOnMaidRenderContext;
 import com.github.tartaricacid.touhoulittlemaid.compat.gun.tacz.TaczCompat;
 import com.github.tartaricacid.touhoulittlemaid.compat.gun.tacz.client.TaczGunPose;
 import com.github.tartaricacid.touhoulittlemaid.compat.gun.tacz.client.TaczHolster;
@@ -21,6 +22,7 @@ import net.minecraft.client.renderer.block.BlockModelRenderState;
 import net.minecraft.client.renderer.block.BlockModelResolver;
 import net.minecraft.client.renderer.block.model.BlockDisplayContext;
 import net.minecraft.client.renderer.blockentity.state.BannerRenderState;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.entity.state.HumanoidRenderState;
 import net.minecraft.client.renderer.item.ItemModelResolver;
 import net.minecraft.client.renderer.item.ItemStackRenderState;
@@ -29,6 +31,7 @@ import net.minecraft.core.component.DataComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.tags.FluidTags;
+import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityAttachment;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.BannerItem;
@@ -100,9 +103,12 @@ public class EntityMaidRenderState extends HumanoidRenderState {
      */
     public @Nullable ChatBubbleDataCollection chatBubble;
     /**
-     * 当前是否被玩家抱起（即骑乘玩家）
+     * 女仆是否使用玩家抱姿，包括骑乘玩家和被 Carry On 搬运。
      */
     public boolean playerVehicle;
+    /** 仅在渲染 Carry On 缓存的女仆时记录搬运上下文。 */
+    @Nullable
+    public CarryOnMaidRenderContext carryOn;
     /**
      * 女仆是否处于待命状态
      */
@@ -221,6 +227,7 @@ public class EntityMaidRenderState extends HumanoidRenderState {
         chatBubble = null;
 
         playerVehicle = false;
+        carryOn = null;
         sitting = false;
         sleeping = false;
         swingTime = 0;
@@ -298,7 +305,9 @@ public class EntityMaidRenderState extends HumanoidRenderState {
 
     private static void extractBehaviorState(EntityMaid maid, EntityMaidRenderState state) {
         state.gunPose = TaczGunPose.extract(maid);
-        state.playerVehicle = maid.getVehicle() instanceof Player;
+        state.carryOn = CarryOnMaidRenderContext.currentFor(maid);
+        state.playerVehicle = resolveRenderVehicle(state, maid) instanceof Player;
+        state.isPassenger |= state.carryOn != null;
         state.sitting = maid.isMaidInSittingPose();
         state.swingTime = maid.getSwingAnimation(0);
         state.sleeping = maid.isSleeping();
@@ -309,6 +318,14 @@ public class EntityMaidRenderState extends HumanoidRenderState {
         state.hasFishingHook = maid.hasFishingHook();
         state.isSwimming = maid.isInWater() && maid.getFluidHeight(FluidTags.WATER) > maid.getFluidJumpThreshold();
         state.taskId = maid.getTask().getUid().getPath();
+    }
+
+    @Nullable
+    public static Entity resolveRenderVehicle(@Nullable EntityRenderState state, Entity entity) {
+        if (state instanceof EntityMaidRenderState maidState && maidState.carryOn != null && maidState.carryOn.maid() == entity) {
+            return maidState.carryOn.carrier();
+        }
+        return entity.getVehicle();
     }
 
     private static void extractModelState(EntityMaid maid, EntityMaidRenderState state) {

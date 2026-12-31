@@ -9,6 +9,26 @@
 - 缺少可选模组时，通过 `CompatRegistry`、平台判断或加载器入口隔离外部类。服务端可达的类连方法签名和 `instanceof` 都要避开客户端类型。参考 `CuriosCompat` 与 `CuriosCompatClient`。改完软依赖隔离后实跑 `./gradlew :neoforge-26.3:runServer`。
 - Patchouli 两端用 `libs/patchouli-xplat-26.3-94+port.2.jar` 编译，保留 `PatchouliCompat` 的反射回退。开发包禁止打入产物或作为玩家模组安装。Fabric 移植版要求更高的 Fabric API，详见 [依赖来源与运行要求](../../libs/PATCHOULI.md)。
 
+## Carry On
+
+四个目标通过 `carry_on_version` 固定 Modrinth 版本 ID，依赖为 `compileOnly`。联调默认关闭，用 `CARRY_ON=1` 或 `-Pcarry_on_dev_runtime=true` 将对应版本加入开发运行环境，环境变量优先。开启后，移除对应联调目录 `mods/` 中手动安装的 Carry On jar，避免重复加载。
+
+```bash
+CARRY_ON=1 ./gradlew :fabric-26.4:runClient
+CARRY_ON=1 ./gradlew :neoforge-26.4:runServer
+CARRY_ON=1 TACZ=modrinth ./gradlew :fabric-26.3:runClient
+```
+
+Carry On 2.12.4 和 2.13.1 仍读取 `carryon:block_blacklist` 和 `carryon:entity_blacklist`。两端沿用共享数据生成的黑名单。
+
+安装 Carry On 后，按搬运键并空手右击女仆即可触发公主抱。该联动移植自 [Better Carryon Maid](https://github.com/zxy19/better_carryon_maid) 的公主抱行为，现代版本在客户端把搬运者传给女仆动画，并继续由 Carry On 管理拾取、存储和放下。模型动画可以读取 `carryon_type`（`entity`）和 `carryon_is_princess`。
+
+Carry On 缓存的女仆不参与世界 tick。提取渲染状态时，`CarryOnMaidRenderMixin` 用搬运者的 tick 推进动画，并将搬运上下文保存到 `EntityMaidRenderState.carryOn`，供异步动画读取。
+
+`GeckoMaidEntity` 跳过搬运模型的离屏补帧，改在手部或玩家图层提交时推进主控制器。离屏补帧发生在取得搬运者之前，提前更新会让控制器在同一帧跳过 `vehicle$minecraft:player`，表现为女仆仍有动作却直立在玩家身前。
+
+这两个版本的 `CarriedObjectRender` 将被搬运实体通过 `EntityRenderer#submit` 提交到调用方的 `SubmitNodeCollector`。旧版 `RenderFixer` 根据 `MultiBufferSource.BufferSource#fixedBuffers` 数量跳过附魔手持物和背部物品，依赖的缓冲区路径已经不存在。实机可用带附魔光效的手持物和背部物品检查第一人称及第三人称搬运渲染。
+
 ## TaCZ 联调
 
 ### 启动联调

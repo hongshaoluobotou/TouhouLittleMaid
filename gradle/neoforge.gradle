@@ -109,6 +109,7 @@ configurations {
 }
 
 apply from: rootProject.file('gradle/tacz.gradle')
+apply from: rootProject.file('gradle/carry-on.gradle')
 
 dependencies {
     annotationProcessor project(':maid-manager-codegen')
@@ -140,6 +141,8 @@ dependencies {
 
     // Cloth Config
     dependencies.add(runtimeModConfiguration, "maven.modrinth:cloth-config:26.3.159+neoforge")
+
+    compileOnly "maven.modrinth:joEfVgkn:${project.carry_on_version}"
 
     // Jade
     dependencies.add(runtimeModConfiguration, "maven.modrinth:jade:26.3.5+neoforge")

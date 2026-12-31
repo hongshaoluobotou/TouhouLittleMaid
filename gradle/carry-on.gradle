@@ -1,0 +1,7 @@
+def selection = providers.environmentVariable('CARRY_ON')
+        .orElse(providers.gradleProperty('carry_on_dev_runtime')).getOrElse('').trim().toLowerCase(Locale.ROOT)
+
+if (selection in ['1', 'true', 'on']) {
+    def runtime = project.name.startsWith('fabric-') ? 'devRuntimeMods' : 'localRuntime'
+    dependencies.add(runtime, "maven.modrinth:joEfVgkn:${project.carry_on_version}")
+}
